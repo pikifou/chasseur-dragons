@@ -116,7 +116,6 @@ const store = {
 // Ouvert depuis le launcher Ludiworld, il lui dit où l'enfant peut s'arrêter (fin douce), la salle atteinte et les records.
 const LUDI = window.Ludi ? window.Ludi.init({ game: 'chasseur-dragons' }) : null;
 const DANS_LUDI = !!(LUDI && LUDI.inLauncher());
-const LUDI_MODE = { hardcore: 'hardcore', lives: 'vies', continue: 'continue' };
 let ludiEtat = 'title', ludiChoisi = false, ludiSalleDite = false, ludiPartieEntiere = false, ludiSalleMax = 0;
 try { const d = LUDI && LUDI.data(); ludiSalleMax = d && d.progress.dragon ? +d.progress.dragon.value || 0 : 0; } catch (e) {}
 // appelé à chaque image : suit les changements d'état du jeu
@@ -125,21 +124,21 @@ function ludiSuivi() {
   const st = game.state, n = game.levelIdx + 1;
   // la salle la plus loin atteinte (redite une fois par visite, pour le launcher)
   if (st === 'intro' && (n > ludiSalleMax || !ludiSalleDite)) { ludiSalleMax = Math.max(ludiSalleMax, n); ludiSalleDite = true; LUDI.progress('dragon', ludiSalleMax); }
-  // salle gagnée, pouvoir choisi (et sauvegardé en mode Continue) : on peut s'arrêter là
+  // salle gagnée, pouvoir choisi : on peut s'arrêter là (sans continue, la partie reprendra à la salle 1)
   const choisi = st === 'upgrade' && !!game.cards && game.cards.picked != null;
   if (choisi && !ludiChoisi) LUDI.checkpoint('salle-' + n);
   ludiChoisi = choisi;
   if (st === ludiEtat) return;
   ludiEtat = st;
-  const m = LUDI_MODE[game.mode] || game.mode;
+  const m = game.mode;
   if (st === 'end') {
     // record : partie entière (commencée salle 1 sur cette page), temps affiché à l'écran de victoire
     if (ludiPartieEntiere) LUDI.score('chrono-' + m, Math.floor(game.runTime), { better: 'lower' });
-    if (game.mode !== 'continue') LUDI.score('dragons-vaincus-' + m, n, { better: 'higher' });
+    LUDI.score('dragons-vaincus-' + m, n, { better: 'higher' });
     LUDI.checkpoint('victoire');
   } else if (st === 'dead') {
-    // en Hardcore et Vies, la partie est finie : on retient combien de dragons sont tombés
-    if (game.mode !== 'continue' && n > 1) LUDI.score('dragons-vaincus-' + m, n - 1, { better: 'higher' });
+    // la partie est finie : on retient combien de dragons sont tombés
+    if (n > 1) LUDI.score('dragons-vaincus-' + m, n - 1, { better: 'higher' });
     LUDI.checkpoint('perdu');
   } else if (st === 'title') LUDI.checkpoint('menu');
 }
@@ -168,7 +167,7 @@ let soundPaused = false, drag = null;
 function openSound() { DR.soundPanel = true; soundPaused = false; if (!game.paused && ['intro', 'fight', 'walk', 'open', 'victory', 'loot'].includes(game.state)) { game.paused = true; soundPaused = true; } }
 function closeSound() { DR.soundPanel = false; if (soundPaused) game.paused = false; soundPaused = false; }
 function slide(b, x) { Snd.setVolume(b.kind, (x - b.sx) / b.sw); }
-try { const md = localStorage.getItem('dragon-mode'); game.mode = ['hardcore', 'lives', 'continue'].includes(md) ? md : localStorage.getItem('dragon-continue') === '1' ? 'continue' : 'hardcore'; } catch (e) {}
+try { const md = localStorage.getItem('dragon-difficulte'); game.mode = ['facile', 'moyen', 'difficile'].includes(md) ? md : 'facile'; } catch (e) {}
 
 // ---- contrôles
 const joy = { active: false, id: null, bx: 0, by: 0, dx: 0, dy: 0 };
@@ -209,10 +208,8 @@ function act(a) {
   if (a === 'menu') { game.paused = false; game.state = 'title'; try { history.back(); } catch (e) {} return; }
   if (a === 'install') { install(); return; }
   if (a === 'new') { DR.tutoMoved = false; if (game.state === 'title') enterGame(); game.startNew(); ludiPartieEntiere = true; return; }
-  if (a === 'continue') { enterGame(); game.continueGame(); ludiPartieEntiere = false; return; }
-  if (a === 'retry') { game.retry(); return; }
   if (a.startsWith('lang:')) { I18N.lang = a.slice(5); try { localStorage.setItem('dragon-lang', I18N.lang); } catch (e) {} applyLang(); Snd.play('cards'); return; }
-  if (a.startsWith('mode:')) { game.mode = a.slice(5); try { localStorage.setItem('dragon-mode', game.mode); } catch (e) {} Snd.play('cards'); return; }
+  if (a.startsWith('mode:')) { game.mode = a.slice(5); try { localStorage.setItem('dragon-difficulte', game.mode); } catch (e) {} Snd.play('cards'); return; }
   if (a.startsWith('card')) { game.chooseUpgrade(+a.slice(4)); return; }
 }
 cv.addEventListener('pointerdown', e => {
@@ -237,8 +234,8 @@ cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end)
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true; Snd.init();
   if (e.key === 'Enter' || e.key === ' ') {
-    if (game.state === 'title') act(game.savedLevel() ? 'continue' : 'new');
-    else if (game.state === 'dead' && game.stateT > 1.2) act(game.allowContinue ? 'retry' : 'new');
+    if (game.state === 'title') act('new');
+    else if (game.state === 'dead' && game.stateT > 1.2) act('new');
     else if (game.state === 'end' && game.stateT > 1.2) act('new');
   }
   if (game.state === 'upgrade' && ['1', '2', '3'].includes(e.key)) act('card' + (+e.key - 1));

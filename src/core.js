@@ -48,21 +48,24 @@ const I18N = {
     'up.heart': 'Grand coeur', 'up.heart.d': '+1 coeur et soin',
     'up.shield': 'Bouclier', 'up.shield.d': 'Bloque un coup',
     'up.speed': 'Bottes de vent', 'up.speed.d': 'Court 15 % plus vite',
+    'mode.facile': 'FACILE', 'mode.moyen': 'MOYEN', 'mode.difficile': 'DIFFICILE',
+    'mode.facile.d': '5 coeurs · perdu = retour à la salle 1', 'mode.moyen.d': '3 coeurs, pas de bouclier · perdu = salle 1',
+    'mode.difficile.d': '3 coeurs, pas de bonus · un coeur par dragon vaincu', 'winNoContinue': 'Sans continue, en {d} !',
     'blocked': 'Bloqué !', 'angry': 'Il se fâche !', 'bonusHeart': 'Coeur bonus !',
-    'lifeLost': 'VIE PERDUE !', 'lastLife': 'Dernière vie !', 'livesLeft1': 'Encore 1 vie', 'livesLeftN': 'Encore {n} vies',
-    'lifeUp': '+1 VIE !', 'flawless': 'Salle sans une égratignure', 'gemsN': '{n} gemmes',
+    
+    
     'title1': 'CHASSEUR', 'title2': 'DE DRAGONS', 'play': 'JOUER',
-    'mode.hardcore': 'HARDCORE', 'mode.lives': 'VIES', 'mode.continue': 'CONTINUE',
-    'mode.hardcore.d': 'Perdu = retour à la salle 1', 'mode.lives.d': '3 vies de 3 coeurs · +1 vie tous les 100 gemmes', 'mode.continue.d': 'Perdu = on recommence la salle',
-    'continueRoom': 'CONTINUER · SALLE {n}', 'install': "INSTALLER L'APPLI", 'iosInstall1': "Pour l'installer :", 'iosInstall2': "Partager puis « Sur l'écran d'accueil »",
+    
+    
+    'install': "INSTALLER L'APPLI", 'iosInstall1': "Pour l'installer :", 'iosInstall2': "Partager puis « Sur l'écran d'accueil »",
     'room': 'SALLE {n} / {m}', 'roomN': 'SALLE {n}', 'finalBattle': 'COMBAT FINAL',
     'sound': 'SON', 'music': 'Musique', 'sfx': 'Bruitages', 'ok': 'OK',
     'choosePower': 'CHOISIS UN POUVOIR !',
-    'ouch': 'AÏE !', 'gotYou': "Le dragon t'a eu…", 'keepPowers': 'Tes pouvoirs sont gardés.', 'continue': 'CONTINUE', 'menu': 'MENU',
+    'menu': 'MENU',
     'gameOver': 'GAME OVER', 'roomReached': 'Salle atteinte : {n} / {m}', 'gems': 'Gemmes : {n}',
-    'noLives': 'Plus de vies : retour à la salle 1.', 'restartAll': 'Tout recommence depuis la salle 1.', 'playAgain': 'REJOUER',
+    'restartAll': 'Tout recommence depuis la salle 1.', 'playAgain': 'REJOUER',
     'bravo': 'BRAVO !', 'kingDefeated': 'Le Roi Dragon est vaincu !', 'time': 'Temps : {m} min {s}',
-    'continues': 'Continues : {n}', 'livesLeftEnd': 'Vies restantes : {n} (perdues : {m})', 'hardcoreWin': 'En hardcore, sans continue !',
+    
     'tutoMove': 'Glisse ton doigt pour bouger', 'tutoShoot': 'Arrête-toi pour tirer !',
     'victory': 'VICTOIRE !', 'goDoor': 'Monte vers la porte !', 'pause': 'PAUSE', 'resume': 'REPRENDRE', 'loading': 'Chargement…',
   },
@@ -87,21 +90,24 @@ const I18N = {
     'up.heart': 'Big Heart', 'up.heart.d': '+1 heart and heal',
     'up.shield': 'Shield', 'up.shield.d': 'Blocks one hit',
     'up.speed': 'Wind Boots', 'up.speed.d': 'Runs 15% faster',
+    'mode.facile': 'EASY', 'mode.moyen': 'MEDIUM', 'mode.difficile': 'HARD',
+    'mode.facile.d': '5 hearts · lose = back to room 1', 'mode.moyen.d': '3 hearts, no shield · lose = room 1',
+    'mode.difficile.d': '3 hearts, no bonus · one heart per dragon beaten', 'winNoContinue': 'No continues, on {d}!',
     'blocked': 'Blocked!', 'angry': "He's angry!", 'bonusHeart': 'Bonus heart!',
-    'lifeLost': 'LIFE LOST!', 'lastLife': 'Last life!', 'livesLeft1': '1 life left', 'livesLeftN': '{n} lives left',
-    'lifeUp': '+1 LIFE!', 'flawless': 'Flawless room', 'gemsN': '{n} gems',
+    
+    
     'title1': 'DRAGON', 'title2': 'HUNTER', 'play': 'PLAY',
-    'mode.hardcore': 'HARDCORE', 'mode.lives': 'LIVES', 'mode.continue': 'CONTINUE',
-    'mode.hardcore.d': 'Lose = back to room 1', 'mode.lives.d': '3 lives of 3 hearts · +1 life every 100 gems', 'mode.continue.d': 'Lose = restart the room',
-    'continueRoom': 'CONTINUE · ROOM {n}', 'install': 'INSTALL THE APP', 'iosInstall1': 'To install it:', 'iosInstall2': 'Share, then "Add to Home Screen"',
+    
+    
+    'install': 'INSTALL THE APP', 'iosInstall1': 'To install it:', 'iosInstall2': 'Share, then "Add to Home Screen"',
     'room': 'ROOM {n} / {m}', 'roomN': 'ROOM {n}', 'finalBattle': 'FINAL BATTLE',
     'sound': 'SOUND', 'music': 'Music', 'sfx': 'Sound effects', 'ok': 'OK',
     'choosePower': 'CHOOSE A POWER!',
-    'ouch': 'OUCH!', 'gotYou': 'The dragon got you…', 'keepPowers': 'You keep your powers.', 'continue': 'CONTINUE', 'menu': 'MENU',
+    'menu': 'MENU',
     'gameOver': 'GAME OVER', 'roomReached': 'Room reached: {n} / {m}', 'gems': 'Gems: {n}',
-    'noLives': 'No lives left: back to room 1.', 'restartAll': 'Everything starts again from room 1.', 'playAgain': 'PLAY AGAIN',
+    'restartAll': 'Everything starts again from room 1.', 'playAgain': 'PLAY AGAIN',
     'bravo': 'WELL DONE!', 'kingDefeated': 'The Dragon King is defeated!', 'time': 'Time: {m} min {s}',
-    'continues': 'Continues: {n}', 'livesLeftEnd': 'Lives left: {n} (lost: {m})', 'hardcoreWin': 'Hardcore, no continues!',
+    
     'tutoMove': 'Slide your finger to move', 'tutoShoot': 'Stop to shoot!',
     'victory': 'VICTORY!', 'goDoor': 'Head up to the door!', 'pause': 'PAUSE', 'resume': 'RESUME', 'loading': 'Loading…',
   },
@@ -304,6 +310,15 @@ const P = {
   },
 };
 
+// ------------------------------------------------------------------ difficultés
+// Dans les trois, perdre renvoie à la salle 1 : le jeu apprend à accepter de perdre et à tout recommencer.
+const DIFFICULTES = {
+  facile:    { coeurs: 5, bouclier: true,  bonus: true,  coeurEnColere: true },
+  moyen:     { coeurs: 3, bouclier: false, bonus: true,  coeurEnColere: true },
+  // ni bouclier, ni coeur doré, ni coeur lâché quand le dragon se fâche : on ne regagne un coeur qu'en le battant
+  difficile: { coeurs: 3, bouclier: false, bonus: false, coeurEnColere: false },
+};
+
 // ------------------------------------------------------------------ le jeu
 class Game {
   constructor(opts = {}) {
@@ -311,22 +326,21 @@ class Game {
     this.rand = mulberry32(opts.seed || ((Date.now() * 9301) | 0));
     this.sfx = opts.sfx || (() => {});
     this.store = opts.store || null;
-    this.mode = opts.mode || 'hardcore';
+    this.mode = DIFFICULTES[opts.mode] ? opts.mode : 'facile';
     this.t = 0;
     this.newRun();
     this.state = 'title';
   }
 
-  get allowContinue() { return this.mode === 'continue'; }
+  get regle() { return DIFFICULTES[this.mode] || DIFFICULTES.facile; }
   newPlayer() {
-    const hp = this.mode === 'lives' ? 3 : 5;
+    const hp = this.regle.coeurs;
     return { x: 270, y: 800, r: 11, hp, maxHp: hp, inv: 0, speed: 245, dmg: 10, rate: 2.6, multi: 0, diag: 0, crit: 0, burn: 0,
       shieldMax: 0, shield: 0, shieldCd: 0, fireCd: 0, still: 0, face: 1, walk: 0, moving: false, recoil: 0, flash: 0, target: null, hits: 0, bonus: 0 };
   }
   newRun() {
     this.player = this.newPlayer();
     this.ups = {}; this.gems = 0; this.levelIdx = 0; this.runTime = 0; this.deaths = 0;
-    this.lives = this.mode === 'lives' ? 3 : 0; this.livesLost = 0; this.lifeMsg = null;
     this.clearRoom();
   }
   clearRoom() {
@@ -336,20 +350,8 @@ class Game {
   get level() { return LEVELS[this.levelIdx]; }
   get world() { return WORLDS[this.level.world]; }
 
-  // ---- sauvegarde
-  save() { if (this.store && this.allowContinue) this.store.set({ level: this.levelIdx + 1, ups: this.ups, gems: this.gems }); }
-  savedLevel() { if (!this.allowContinue) return 0; const s = this.store && this.store.get(); return s && s.level > 0 && s.level < LEVELS.length ? s.level : 0; }
-
   // ---- actions (boutons)
   startNew() { this.newRun(); this.startLevel(0); }
-  continueGame() {
-    const s = this.store && this.store.get(); if (!s) return this.startNew();
-    this.newRun(); this.gems = s.gems || 0;
-    for (const id in (s.ups || {})) for (let i = 0; i < s.ups[id]; i++) this.applyUp(id, true);
-    this.player.hp = this.player.maxHp;
-    this.startLevel(s.level || 0);
-  }
-  retry() { this.deaths++; const p = this.player; p.hp = p.maxHp; p.shield = p.shieldMax; this.startLevel(this.levelIdx); }
   applyUp(id, silent) {
     const u = UPS.find(u => u.id === id); if (!u) return;
     this.ups[id] = (this.ups[id] || 0) + 1; u.apply(this.player);
@@ -361,7 +363,6 @@ class Game {
     this.cards.picked = i; this.cards.pt = 0;
     this.applyUp(c.id);
     const p = this.player; p.hp = Math.min(p.maxHp, p.hp + 1); p.shield = p.shieldMax;
-    this.save();
     this.ring(p.x, p.y, 70, '#ffe36b'); this.burst(p.x, p.y - 20, 24, ['#fff3a0', '#ffd23a', '#ffffff'], 260);
   }
 
@@ -442,28 +443,8 @@ class Game {
     p.hp--; p.hits++; p.inv = 1.3; p.flash = .15;
     this.hurtFlash = .5; this.shake(14); this.freeze = .07; this.sfx('hurt');
     this.burst(p.x, p.y - 20, 22, ['#ff4b4b', '#ffd0d0', '#ffffff'], 300);
-    if (p.hp <= 0 && this.mode === 'lives' && this.lives > 0) { this.loseLife(); return true; }
-    if (p.hp <= 0) { this.state = 'dead'; this.stateT = 0; this.slowT = 1.2; this.sfx('lose'); if (!this.allowContinue && this.store) this.store.set(null); this.explosion(p.x, p.y - 20, .7, 'storm'); }
+    if (p.hp <= 0) { this.state = 'dead'; this.stateT = 0; this.slowT = 1.2; this.sfx('lose'); if (this.store) this.store.set(null); this.explosion(p.x, p.y - 20, .7, 'storm'); }
     return true;
-  }
-  loseLife() {
-    const p = this.player;
-    this.lives--; this.livesLost++;
-    p.hp = p.maxHp; p.bonus = 0; p.shield = p.shieldMax; p.inv = 3; p.flash = 0;
-    this.lifeMsg = { t: 0, txt: tr('lifeLost'), sub: this.lives === 0 ? tr('lastLife') : this.lives === 1 ? tr('livesLeft1') : tr('livesLeftN', { n: this.lives }), col: '#ff6a6a' };
-    this.slowT = 1; this.shake(18); this.sfx('lose');
-    this.explosion(p.x, p.y - 20, .8, 'ice');
-    for (const b of this.bullets) this.burst(b.x, b.y, 3, ['#bfefff', '#ffffff'], 80, 3);
-    this.bullets = []; this.hazards = this.hazards.filter(h => h.kind === 'scorch');
-    this.ring(p.x, p.y - 30, 140, '#9ff0ff', 12);
-    for (const e of this.enemies) if (e.boss && !e.dying) { e.gen = null; e.cd = 1.6; e.dash = null; e.charging = false; e.home = true; }
-  }
-  extraLife(why) {
-    if (this.mode !== 'lives') return;
-    this.lives = Math.min(9, this.lives + 1);
-    const p = this.player;
-    this.lifeMsg = { t: 0, txt: tr('lifeUp'), sub: why, col: '#7dff8a' };
-    this.sfx('up'); this.ring(p.x, p.y - 30, 90, '#7dff8a', 8); this.burst(p.x, p.y - 30, 24, ['#b6ffb0', '#ffffff', '#7dff8a'], 260);
   }
   damage(e, dmg, crit, burn) {
     if (e.dead || e.dying) return;
@@ -481,7 +462,7 @@ class Game {
     this.ring(e.x, e.y, e.w * .8, COL[e.col].glow, 14);
     this.text(e.x, e.y - e.h * .5, tr('angry'), '#ff6a5a', 26);
     const p = this.player;
-    this.pickups.push({ kind: 'heart', x: clamp(e.x, A.l + 40, A.r - 40), y: e.y + e.h * .4, vy: 0, t: 0, land: clamp(p.y - 150, A.t + 260, A.b - 120) });
+    if (this.regle.coeurEnColere) this.pickups.push({ kind: 'heart', x: clamp(e.x, A.l + 40, A.r - 40), y: e.y + e.h * .4, vy: 0, t: 0, land: clamp(p.y - 150, A.t + 260, A.b - 120) });
   }
   kill(e) {
     e.hp = 0;
@@ -492,7 +473,6 @@ class Game {
     if (this.enemies.every(x => !x.boss || x.dying || x.dead)) {
       // victoire : on nettoie l'écran
       this.state = 'victory'; this.stateT = 0; this.slowT = .9;
-      if (this.mode === 'lives' && this.player.hits === this.roomHits) this.extraLife(tr('flawless'));
       for (const b of this.bullets) this.burst(b.x, b.y, 3, ['#fff7c0', '#ffe066'], 80, 3);
       this.bullets = []; this.hazards = this.hazards.filter(h => h.kind === 'scorch');
       for (const m of this.enemies) if (m.minion && !m.dead) this.kill(m);
@@ -545,7 +525,7 @@ class Game {
   }
 
   pickCards() {
-    const avail = UPS.filter(u => (this.ups[u.id] || 0) < u.max);
+    const avail = UPS.filter(u => (this.ups[u.id] || 0) < u.max && (u.id !== 'shield' || this.regle.bouclier));
     const out = [];
     while (out.length < 3 && avail.length) out.push(avail.splice(Math.floor(this.rand() * avail.length), 1)[0]);
     return out;
@@ -802,7 +782,7 @@ class Game {
       if (Math.hypot(p.x - k.x, p.y - 20 - k.y) < 34) {
         k.taken = true; this.sfx('heal');
         if (p.hp < p.maxHp) { p.hp++; this.burst(k.x, k.y, 16, ['#ff6b8a', '#ffd0dc', '#ffffff'], 200); this.text(p.x, p.y - 70, '+1 ❤', '#ff8fa8', 24); }
-        else { p.bonus = Math.min(3, p.bonus + 1); this.burst(k.x, k.y, 20, ['#ffd84a', '#fff3b0', '#ffffff'], 240); this.ring(p.x, p.y - 30, 60, '#ffd84a', 6); this.text(p.x, p.y - 70, tr('bonusHeart'), '#ffd84a', 24); }
+        else if (this.regle.bonus) { p.bonus = Math.min(3, p.bonus + 1); this.burst(k.x, k.y, 20, ['#ffd84a', '#fff3b0', '#ffffff'], 240); this.ring(p.x, p.y - 30, 60, '#ffd84a', 6); this.text(p.x, p.y - 70, tr('bonusHeart'), '#ffd84a', 24); }
       }
     }
     this.pickups = this.pickups.filter(k => !k.taken);
@@ -814,7 +794,7 @@ class Game {
       else {
         const dx = p.x - g.x, dy = p.y - 25 - g.y, d = Math.hypot(dx, dy);
         const sp = 300 + (g.t - .55) * 1400;
-        if (d < 22) { this.gems++; if (this.gems % 100 === 0) this.extraLife(tr('gemsN', { n: this.gems })); this.sfx('gem'); this.burst(p.x, p.y - 25, 3, ['#9ff', '#fff'], 90, 3); continue; }
+        if (d < 22) { this.gems++; this.sfx('gem'); this.burst(p.x, p.y - 25, 3, ['#9ff', '#fff'], 90, 3); continue; }
         g.x += dx / d * Math.min(d, sp * dt); g.y += dy / d * Math.min(d, sp * dt); g.z *= .9;
       }
       out.push(g);
@@ -825,7 +805,6 @@ class Game {
     if (this.shakeAmt > 0) this.shakeAmt = Math.max(0, this.shakeAmt - dt * 40);
     if (this.hurtFlash > 0) this.hurtFlash -= dt;
     if (this.banner) this.banner.t += dt;
-    if (this.lifeMsg) { this.lifeMsg.t += dt; if (this.lifeMsg.t > 2.2) this.lifeMsg = null; }
     if (this.headless) return;
     for (const q of this.parts) {
       q.life -= dt; q.x += q.vx * dt; q.y += q.vy * dt;
