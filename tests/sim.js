@@ -63,3 +63,10 @@ for (let i = 0; i < LEVELS.length; i++) {
   console.log(String(i + 1).padStart(2), LEVELS[i].name.padEnd(14), 'temps', r.map(x => String(x.time).padStart(5)).join(' '), ' | coups', r.map(x => x.hits).join(' '));
 }
 console.log(JSON.stringify(all[0].ups));
+// Sans le mode dieu, jusqu'où irait-il ? (sans pouvoirs : un coeur regagné par dragon battu)
+const g0 = new Game({ headless: true, mode: process.env.MODE });
+if (!g0.regle.pouvoirs) all.forEach((a, i) => {
+  let hp = g0.player.maxHp, mort = 0;
+  for (const r of a.res) { hp -= r.hits; if (hp <= 0) { mort = r.lv; break; } hp = Math.min(g0.player.maxHp, hp + 1); }
+  console.log('graine', seeds[i], mort ? 'perd en salle ' + mort : 'finit le jeu avec ' + hp + ' coeur(s)');
+});

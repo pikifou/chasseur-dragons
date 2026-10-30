@@ -284,7 +284,7 @@ const I18N = {
     'up.speed': 'Bottes de vent', 'up.speed.d': 'Court 15 % plus vite',
     'mode.facile': 'FACILE', 'mode.moyen': 'MOYEN', 'mode.difficile': 'DIFFICILE',
     'mode.facile.d': '5 coeurs · perdu = retour à la salle 1', 'mode.moyen.d': '3 coeurs, pas de bouclier · perdu = salle 1',
-    'mode.difficile.d': '3 coeurs, aucun pouvoir · un coeur par dragon vaincu', 'winNoContinue': 'Sans continue, en {d} !',
+    'mode.difficile.d': '4 coeurs, triple tir, aucun pouvoir · un coeur par dragon', 'winNoContinue': 'Sans continue, en {d} !',
     'blocked': 'Bloqué !', 'angry': 'Il se fâche !', 'bonusHeart': 'Coeur bonus !',
     
     
@@ -326,7 +326,7 @@ const I18N = {
     'up.speed': 'Wind Boots', 'up.speed.d': 'Runs 15% faster',
     'mode.facile': 'EASY', 'mode.moyen': 'MEDIUM', 'mode.difficile': 'HARD',
     'mode.facile.d': '5 hearts · lose = back to room 1', 'mode.moyen.d': '3 hearts, no shield · lose = room 1',
-    'mode.difficile.d': '3 hearts, no powers · one heart per dragon beaten', 'winNoContinue': 'No continues, on {d}!',
+    'mode.difficile.d': '4 hearts, triple shot, no powers · a heart per dragon', 'winNoContinue': 'No continues, on {d}!',
     'blocked': 'Blocked!', 'angry': "He's angry!", 'bonusHeart': 'Bonus heart!',
     
     
@@ -549,8 +549,9 @@ const P = {
 const DIFFICULTES = {
   facile:    { coeurs: 5, pouvoirs: true,  bouclier: true,  coeurEnColere: true },
   moyen:     { coeurs: 3, pouvoirs: true,  bouclier: false, coeurEnColere: true },
-  // aucun pouvoir entre les salles, aucun coeur lâché quand le dragon se fâche : on ne regagne un coeur qu'en le battant
-  difficile: { coeurs: 3, pouvoirs: false, bouclier: false, coeurEnColere: false },
+  // aucun pouvoir entre les salles, aucun coeur lâché quand le dragon se fâche : on ne regagne un coeur qu'en le battant.
+  // En échange, le héros part avec plus de coeurs et deux flèches par tir, sinon le Roi Dragon est imbattable.
+  difficile: { coeurs: 4, fleches: 3, pouvoirs: false, bouclier: false, coeurEnColere: false },
 };
 
 // ------------------------------------------------------------------ le jeu
@@ -569,7 +570,7 @@ class Game {
   get regle() { return DIFFICULTES[this.mode] || DIFFICULTES.facile; }
   newPlayer() {
     const hp = this.regle.coeurs;
-    return { x: 270, y: 800, r: 11, hp, maxHp: hp, inv: 0, speed: 245, dmg: 10, rate: 2.6, multi: 0, diag: 0, crit: 0, burn: 0,
+    return { x: 270, y: 800, r: 11, hp, maxHp: hp, inv: 0, speed: 245, dmg: 10, rate: 2.6, multi: (this.regle.fleches || 1) - 1, diag: 0, crit: 0, burn: 0,
       shieldMax: 0, shield: 0, shieldCd: 0, fireCd: 0, still: 0, face: 1, walk: 0, moving: false, recoil: 0, flash: 0, target: null, hits: 0, bonus: 0 };
   }
   newRun() {

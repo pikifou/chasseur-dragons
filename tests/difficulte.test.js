@@ -46,9 +46,10 @@ test('moyen : 3 coeurs, pouvoirs mais pas de bouclier', () => {
   assert.strictEqual(finDeSalle(g), 'upgrade');
 });
 
-test('difficile : 3 coeurs, aucun pouvoir, pas de coeur quand le dragon se fâche', () => {
+test('difficile : 4 coeurs, triple tir, aucun pouvoir, pas de coeur quand le dragon se fâche', () => {
   const g = partie('difficile');
-  assert.strictEqual(g.player.maxHp, 3);
+  assert.strictEqual(g.player.maxHp, 4);
+  assert.strictEqual(g.player.multi, 2, 'trois flèches par tir');
   assert.ok(!coeurEnColere(g));
   g.player.hp = 1;
   assert.strictEqual(finDeSalle(g), 'open', 'pas d\'écran de pouvoirs : la porte s\'ouvre');
