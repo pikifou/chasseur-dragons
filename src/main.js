@@ -185,7 +185,7 @@ window.addEventListener('appinstalled', () => { installPrompt = null; });
 DR.installMode = () => STANDALONE || !PWA || DANS_LUDI ? null : installPrompt ? 'prompt' : IOS ? 'ios' : null;
 async function install() { if (!installPrompt) return; try { installPrompt.prompt(); await installPrompt.userChoice; } catch (e) {} installPrompt = null; }
 function goFullscreen() {
-  if (!PWA || STANDALONE || IOS) return;
+  if (!PWA || STANDALONE || IOS || DANS_LUDI) return; // dans Ludiworld, c'est Ludiworld qui décide du plein écran
   const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
   if (f && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const p = f.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}
