@@ -9,3 +9,4 @@ Jouer : https://pikifou.github.io/chasseur-dragons/ (installable sur Android et 
 - `src/render.js` : rendu canvas, `src/main.js` : son, contrôles, appli
 - `python3 build.py` : `index.html` autonome et `artifact.html` ; `python3 build.py --pwa docs` : version appli (GitHub Pages : branche main, dossier /docs)
 - `node tests/sim.js` : un robot joue les 10 salles (temps et coups reçus par salle)
+- Ludiworld : `ludi.json` (la fiche du jeu) est copiée par le build à la racine du site publié (`docs/ludi.json`) ; `src/ludi.js` est le kit Ludiworld, copié tel quel depuis https://pikifou.github.io/ludiworld/kit/ludi.js et intégré à la page (hors ligne). Ouvert seul, le jeu ne change pas.

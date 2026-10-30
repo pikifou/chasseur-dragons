@@ -7,8 +7,9 @@ assets = {}
 for n in names:
     p = os.path.join(root, 'assets', n + '.webp')
     assets[n] = ('assets/%s.webp' % n) if dev else 'data:image/webp;base64,' + base64.b64encode(open(p,'rb').read()).decode()
-html = open(os.path.join(root,'src','index.html')).read()
-rd = lambda f: open(os.path.join(root,'src',f)).read()
+# encoding explicite : sous Windows, open() lit et écrit en cp1252 par défaut
+html = open(os.path.join(root,'src','index.html'), encoding='utf-8').read()
+rd = lambda f: open(os.path.join(root,'src',f), encoding='utf-8').read()
 def font(f, rng):
     src = ('assets/'+f) if dev else 'data:font/woff2;base64,' + base64.b64encode(open(os.path.join(root,'assets',f),'rb').read()).decode()
     return "@font-face{font-family:'Luckiest Guy';font-style:normal;font-weight:400;font-display:block;src:url(%s) format('woff2');unicode-range:%s}" % (src, rng)
@@ -18,13 +19,14 @@ for n in ['pierre', 'glace', 'lave', 'roi']:
     p = os.path.join(root, 'assets', 'music', n + '.mp3')
     music[n] = ('assets/music/%s.mp3' % n) if dev else 'data:audio/mpeg;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 html = html.replace('/*ASSETS*/', 'window.ASSETS=' + json.dumps(assets) + ';window.MUSIC=' + json.dumps(music) + ';')
-html = html.replace('/*CORE*/', rd('core.js')).replace('/*RENDER*/', rd('render.js')).replace('/*MAIN*/', rd('main.js'))
+# src/ludi.js : le kit Ludiworld, copié tel quel depuis https://pikifou.github.io/ludiworld/kit/ludi.js (intégré pour marcher hors ligne)
+html = html.replace('/*LUDI*/', rd('ludi.js')).replace('/*CORE*/', rd('core.js')).replace('/*RENDER*/', rd('render.js')).replace('/*MAIN*/', rd('main.js'))
 out = os.path.join(root, 'preview.html' if dev else 'index.html')
-open(out,'w').write(html)
+open(out,'w',encoding='utf-8').write(html)
 if not dev:
     import re
     art = html.replace('<!doctype html>\n','').replace('<html lang="fr">\n','').replace('<head>\n','').replace('</head>\n','').replace('<body>\n','').replace('</body>\n','').replace('</html>\n','')
-    open(os.path.join(root,'artifact.html'),'w').write(art)
+    open(os.path.join(root,'artifact.html'),'w',encoding='utf-8').write(art)
 print(out, len(html)//1024, 'Ko')
 
 if pwa_out:
@@ -37,10 +39,12 @@ if pwa_out:
     page = page.replace('window.MUSIC=' + json.dumps(music), 'window.MUSIC=' + json.dumps({n: 'music/%s.mp3' % n for n in music}))
     os.makedirs(os.path.join(pwa_out, 'music'), exist_ok=True)
     for n in music: shutil.copy(os.path.join(root, 'assets', 'music', n + '.mp3'), os.path.join(pwa_out, 'music'))
-    open(os.path.join(pwa_out,'index.html'),'w').write(page)
+    open(os.path.join(pwa_out,'index.html'),'w',encoding='utf-8').write(page)
     icons = ['icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png']
     for f in icons: shutil.copy(os.path.join(root,'pwa',f), pwa_out)
-    open(os.path.join(pwa_out,'manifest.webmanifest'),'w').write(json.dumps({
+    # fiche Ludiworld, à la racine du site publié (pas dans le cache du service worker : toujours fraîche)
+    shutil.copy(os.path.join(root,'ludi.json'), pwa_out)
+    open(os.path.join(pwa_out,'manifest.webmanifest'),'w',encoding='utf-8').write(json.dumps({
         "name": "Chasseur de Dragons", "short_name": "Dragons", "lang": "fr",
         "description": "Boss fight contre 10 dragons : un jeune archer monte de salle en salle jusqu'au Roi Dragon.",
         "start_url": "./index.html", "scope": "./", "display": "fullscreen", "display_override": ["fullscreen", "standalone"],
@@ -50,7 +54,7 @@ if pwa_out:
                   {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}, ensure_ascii=False, indent=2))
     ver = hashlib.sha1(page.encode() + b''.join(open(os.path.join(root, 'assets', 'music', n + '.mp3'), 'rb').read() for n in music)).hexdigest()[:10]
     shell = ["./", "./index.html", "./manifest.webmanifest"] + ["./" + f for f in icons] + ["./music/%s.mp3" % n for n in music]
-    open(os.path.join(pwa_out,'sw.js'),'w').write("""/* Service worker : le jeu est mis en cache à l'installation et se joue hors ligne. Version changée à chaque build. */
+    open(os.path.join(pwa_out,'sw.js'),'w',encoding='utf-8').write("""/* Service worker : le jeu est mis en cache à l'installation et se joue hors ligne. Version changée à chaque build. */
 const CACHE = 'chasseur-dragons-%s';
 const SHELL = %s;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

@@ -111,14 +111,52 @@ const store = {
   set(v) { try { if (v) localStorage.setItem('dragon-save', JSON.stringify(v)); else localStorage.removeItem('dragon-save'); } catch (e) {} },
 };
 
+// ------------------------------------------------------------------ Ludiworld (kit ludi.js)
+// Ouvert seul, le jeu ne change pas : le kit garde tout dans le navigateur et n'envoie rien.
+// Ouvert depuis le launcher Ludiworld, il lui dit où l'enfant peut s'arrêter (fin douce), la salle atteinte et les records.
+const LUDI = window.Ludi ? window.Ludi.init({ game: 'chasseur-dragons' }) : null;
+const DANS_LUDI = !!(LUDI && LUDI.inLauncher());
+const LUDI_MODE = { hardcore: 'hardcore', lives: 'vies', continue: 'continue' };
+let ludiEtat = 'title', ludiChoisi = false, ludiSalleDite = false, ludiPartieEntiere = false, ludiSalleMax = 0;
+try { const d = LUDI && LUDI.data(); ludiSalleMax = d && d.progress.dragon ? +d.progress.dragon.value || 0 : 0; } catch (e) {}
+// appelé à chaque image : suit les changements d'état du jeu
+function ludiSuivi() {
+  if (!LUDI) return;
+  const st = game.state, n = game.levelIdx + 1;
+  // la salle la plus loin atteinte (redite une fois par visite, pour le launcher)
+  if (st === 'intro' && (n > ludiSalleMax || !ludiSalleDite)) { ludiSalleMax = Math.max(ludiSalleMax, n); ludiSalleDite = true; LUDI.progress('dragon', ludiSalleMax); }
+  // salle gagnée, pouvoir choisi (et sauvegardé en mode Continue) : on peut s'arrêter là
+  const choisi = st === 'upgrade' && !!game.cards && game.cards.picked != null;
+  if (choisi && !ludiChoisi) LUDI.checkpoint('salle-' + n);
+  ludiChoisi = choisi;
+  if (st === ludiEtat) return;
+  ludiEtat = st;
+  const m = LUDI_MODE[game.mode] || game.mode;
+  if (st === 'end') {
+    // record : partie entière (commencée salle 1 sur cette page), temps affiché à l'écran de victoire
+    if (ludiPartieEntiere) LUDI.score('chrono-' + m, Math.floor(game.runTime), { better: 'lower' });
+    if (game.mode !== 'continue') LUDI.score('dragons-vaincus-' + m, n, { better: 'higher' });
+    LUDI.checkpoint('victoire');
+  } else if (st === 'dead') {
+    // en Hardcore et Vies, la partie est finie : on retient combien de dragons sont tombés
+    if (game.mode !== 'continue' && n > 1) LUDI.score('dragons-vaincus-' + m, n - 1, { better: 'higher' });
+    LUDI.checkpoint('perdu');
+  } else if (st === 'title') LUDI.checkpoint('menu');
+}
+if (LUDI) LUDI.onPause(() => { if (!['title', 'dead', 'end'].includes(game.state)) game.paused = true; });
+
 // ------------------------------------------------------------------ canvas & boucle
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let scale = 1, offX = 0, offY = 0, dpr = 1;
+let scale = 1, offX = 0, offY = 0, offB = 0, dpr = 1;
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   const rc = cv.getBoundingClientRect(), vw = rc.width || window.innerWidth, vh = rc.height || window.innerHeight;
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
   scale = Math.min(vw / W, vh / H); offX = (vw - W * scale) / 2; offY = (vh - H * scale) / 2;
+  // Dans Ludiworld, le bouton « ← Ludiworld » du launcher occupe le coin haut gauche (~125 x 42 px) :
+  // s'il tombe sur le jeu (drapeaux, nom du dragon), on descend le jeu sous lui.
+  if (DANS_LUDI && offX < 130 && offY < 48) { scale = Math.min(vw / W, (vh - 48) / H); offX = (vw - W * scale) / 2; offY = 48; }
+  offB = vh - offY - H * scale;
 }
 window.addEventListener('resize', resize); resize();
 
@@ -143,7 +181,8 @@ const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
 window.addEventListener('appinstalled', () => { installPrompt = null; });
-DR.installMode = () => STANDALONE || !PWA ? null : installPrompt ? 'prompt' : IOS ? 'ios' : null;
+// Dans Ludiworld, pas d'invitation à installer le jeu à part : l'enfant resterait hors du cadre choisi par le parent.
+DR.installMode = () => STANDALONE || !PWA || DANS_LUDI ? null : installPrompt ? 'prompt' : IOS ? 'ios' : null;
 async function install() { if (!installPrompt) return; try { installPrompt.prompt(); await installPrompt.userChoice; } catch (e) {} installPrompt = null; }
 function goFullscreen() {
   if (!PWA || STANDALONE || IOS) return;
@@ -169,8 +208,8 @@ function act(a) {
   if (a === 'resume') { game.paused = false; return; }
   if (a === 'menu') { game.paused = false; game.state = 'title'; try { history.back(); } catch (e) {} return; }
   if (a === 'install') { install(); return; }
-  if (a === 'new') { DR.tutoMoved = false; if (game.state === 'title') enterGame(); game.startNew(); return; }
-  if (a === 'continue') { enterGame(); game.continueGame(); return; }
+  if (a === 'new') { DR.tutoMoved = false; if (game.state === 'title') enterGame(); game.startNew(); ludiPartieEntiere = true; return; }
+  if (a === 'continue') { enterGame(); game.continueGame(); ludiPartieEntiere = false; return; }
   if (a === 'retry') { game.retry(); return; }
   if (a.startsWith('lang:')) { I18N.lang = a.slice(5); try { localStorage.setItem('dragon-lang', I18N.lang); } catch (e) {} applyLang(); Snd.play('cards'); return; }
   if (a.startsWith('mode:')) { game.mode = a.slice(5); try { localStorage.setItem('dragon-mode', game.mode); } catch (e) {} Snd.play('cards'); return; }
@@ -221,6 +260,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   game.update(dt, input());
+  ludiSuivi();
   if (Snd.ctx) {
     const st = game.state;
     const tr = st === 'title' || st === 'end' ? 'pierre' : game.level.king ? 'roi' : ['pierre', 'glace', 'lave'][game.level.world];
@@ -230,7 +270,7 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#07050c'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, offX * dpr, offY * dpr);
-  if (offY > 1) DR.bars(ctx, game, offY / scale, offY / scale);
+  if (offY > 1 || offB > 1) DR.bars(ctx, game, offY / scale, offB / scale);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   DR.draw(ctx, game, dt, joy);
   ctx.restore();
