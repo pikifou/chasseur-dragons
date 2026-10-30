@@ -3,6 +3,7 @@ const D = require('../src/core.js');
 const { Game, A, DOOR, LEVELS } = D;
 const PRIO0 = (process.env.PRIO || 'multi,rate,dmg,heart,diag,dmg,crit,rate,burn,shield,speed').split(',');
 const SKILL = +(process.env.SKILL || 1);   // 1 = bon robot, 0.5 = réagit moins bien
+// MODE=facile|moyen|difficile (facile par défaut)
 function bot(g, t) {
   const p = g.player;
   const dirs = [[0, 0]]; for (let i = 0; i < 16; i++) dirs.push([Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]);
@@ -33,7 +34,7 @@ function bot(g, t) {
 }
 function run(seed) {
   const PRIO = PRIO0.slice(); let dec = { x: 0, y: 0 }, decT = 0;
-  const g = new Game({ headless: true, seed });
+  const g = new Game({ headless: true, seed, mode: process.env.MODE });
   g.godMode = true; g.startNew();
   const res = []; let t = 0, lvT = 0, lvHits = 0, cur = 0, guard = 0;
   while (g.state !== 'end' && guard++ < 60 * 60 * 40) {

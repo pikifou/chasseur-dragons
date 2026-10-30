@@ -125,7 +125,8 @@ function ludiSuivi() {
   // la salle la plus loin atteinte (redite une fois par visite, pour le launcher)
   if (st === 'intro' && (n > ludiSalleMax || !ludiSalleDite)) { ludiSalleMax = Math.max(ludiSalleMax, n); ludiSalleDite = true; LUDI.progress('dragon', ludiSalleMax); }
   // salle gagnée, pouvoir choisi : on peut s'arrêter là (sans continue, la partie reprendra à la salle 1)
-  const choisi = st === 'upgrade' && !!game.cards && game.cards.picked != null;
+  // (en difficile, pas de pouvoir à choisir : la salle est finie quand la porte s'ouvre)
+  const choisi = (st === 'upgrade' && !!game.cards && game.cards.picked != null) || (st === 'open' && !game.regle.pouvoirs);
   if (choisi && !ludiChoisi) LUDI.checkpoint('salle-' + n);
   ludiChoisi = choisi;
   if (st === ludiEtat) return;

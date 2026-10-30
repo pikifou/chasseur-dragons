@@ -50,7 +50,7 @@ const I18N = {
     'up.speed': 'Bottes de vent', 'up.speed.d': 'Court 15 % plus vite',
     'mode.facile': 'FACILE', 'mode.moyen': 'MOYEN', 'mode.difficile': 'DIFFICILE',
     'mode.facile.d': '5 coeurs · perdu = retour à la salle 1', 'mode.moyen.d': '3 coeurs, pas de bouclier · perdu = salle 1',
-    'mode.difficile.d': '3 coeurs, pas de bonus · un coeur par dragon vaincu', 'winNoContinue': 'Sans continue, en {d} !',
+    'mode.difficile.d': '3 coeurs, aucun pouvoir · un coeur par dragon vaincu', 'winNoContinue': 'Sans continue, en {d} !',
     'blocked': 'Bloqué !', 'angry': 'Il se fâche !', 'bonusHeart': 'Coeur bonus !',
     
     
@@ -92,7 +92,7 @@ const I18N = {
     'up.speed': 'Wind Boots', 'up.speed.d': 'Runs 15% faster',
     'mode.facile': 'EASY', 'mode.moyen': 'MEDIUM', 'mode.difficile': 'HARD',
     'mode.facile.d': '5 hearts · lose = back to room 1', 'mode.moyen.d': '3 hearts, no shield · lose = room 1',
-    'mode.difficile.d': '3 hearts, no bonus · one heart per dragon beaten', 'winNoContinue': 'No continues, on {d}!',
+    'mode.difficile.d': '3 hearts, no powers · one heart per dragon beaten', 'winNoContinue': 'No continues, on {d}!',
     'blocked': 'Blocked!', 'angry': "He's angry!", 'bonusHeart': 'Bonus heart!',
     
     
@@ -313,10 +313,10 @@ const P = {
 // ------------------------------------------------------------------ difficultés
 // Dans les trois, perdre renvoie à la salle 1 : le jeu apprend à accepter de perdre et à tout recommencer.
 const DIFFICULTES = {
-  facile:    { coeurs: 5, bouclier: true,  bonus: true,  coeurEnColere: true },
-  moyen:     { coeurs: 3, bouclier: false, bonus: true,  coeurEnColere: true },
-  // ni bouclier, ni coeur doré, ni coeur lâché quand le dragon se fâche : on ne regagne un coeur qu'en le battant
-  difficile: { coeurs: 3, bouclier: false, bonus: false, coeurEnColere: false },
+  facile:    { coeurs: 5, pouvoirs: true,  bouclier: true,  coeurEnColere: true },
+  moyen:     { coeurs: 3, pouvoirs: true,  bouclier: false, coeurEnColere: true },
+  // aucun pouvoir entre les salles, aucun coeur lâché quand le dragon se fâche : on ne regagne un coeur qu'en le battant
+  difficile: { coeurs: 3, pouvoirs: false, bouclier: false, coeurEnColere: false },
 };
 
 // ------------------------------------------------------------------ le jeu
@@ -519,7 +519,13 @@ class Game {
     } else if (st === 'loot') {
       if (this.stateT > 1.5 && this.gemsArr.length === 0 || this.stateT > 3) {
         if (this.levelIdx >= LEVELS.length - 1) { this.state = 'end'; this.stateT = 0; this.sfx('fanfare'); if (this.store) this.store.set(null); }
-        else { this.state = 'upgrade'; this.stateT = 0; this.cards = { list: this.pickCards(), picked: null, pt: 0 }; this.sfx('cards'); }
+        else if (this.regle.pouvoirs) { this.state = 'upgrade'; this.stateT = 0; this.cards = { list: this.pickCards(), picked: null, pt: 0 }; this.sfx('cards'); }
+        else {
+          // sans pouvoir : le dragon battu rend juste un coeur, et la porte s'ouvre
+          const p = this.player; p.hp = Math.min(p.maxHp, p.hp + 1); p.shield = p.shieldMax;
+          this.sfx('heal'); this.text(p.x, p.y - 70, '+1 ❤', '#ff8fa8', 24); this.burst(p.x, p.y - 20, 16, ['#ff6b8a', '#ffd0dc', '#ffffff'], 200);
+          this.state = 'open'; this.stateT = 0; this.sfx('door'); this.shake(5);
+        }
       }
     }
   }
@@ -782,7 +788,7 @@ class Game {
       if (Math.hypot(p.x - k.x, p.y - 20 - k.y) < 34) {
         k.taken = true; this.sfx('heal');
         if (p.hp < p.maxHp) { p.hp++; this.burst(k.x, k.y, 16, ['#ff6b8a', '#ffd0dc', '#ffffff'], 200); this.text(p.x, p.y - 70, '+1 ❤', '#ff8fa8', 24); }
-        else if (this.regle.bonus) { p.bonus = Math.min(3, p.bonus + 1); this.burst(k.x, k.y, 20, ['#ffd84a', '#fff3b0', '#ffffff'], 240); this.ring(p.x, p.y - 30, 60, '#ffd84a', 6); this.text(p.x, p.y - 70, tr('bonusHeart'), '#ffd84a', 24); }
+        else { p.bonus = Math.min(3, p.bonus + 1); this.burst(k.x, k.y, 20, ['#ffd84a', '#fff3b0', '#ffffff'], 240); this.ring(p.x, p.y - 30, 60, '#ffd84a', 6); this.text(p.x, p.y - 70, tr('bonusHeart'), '#ffd84a', 24); }
       }
     }
     this.pickups = this.pickups.filter(k => !k.taken);

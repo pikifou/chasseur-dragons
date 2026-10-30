@@ -22,36 +22,42 @@ function coeurEnColere(g) {
   return g.pickups.length > 0;
 }
 
-test('facile : 5 coeurs, bouclier possible, coeur quand le dragon se fâche, coeur bonus', () => {
+// Fin de salle : le butin est ramassé, que se passe-t-il ensuite ?
+function finDeSalle(g) {
+  g.state = 'loot'; g.stateT = 2; g.gemsArr = [];
+  g.update(0.016, { x: 0, y: 0 });
+  return g.state;
+}
+
+test('facile : 5 coeurs, pouvoirs avec bouclier possible, coeur quand le dragon se fâche', () => {
   const g = partie('facile');
   assert.strictEqual(g.player.maxHp, 5);
   assert.ok(cartesPossibles(g).has('shield'));
   assert.ok(coeurEnColere(g));
-  assert.ok(g.regle.bonus);
+  assert.strictEqual(finDeSalle(g), 'upgrade');
 });
 
-test('moyen : 3 coeurs, pas de bouclier', () => {
+test('moyen : 3 coeurs, pouvoirs mais pas de bouclier', () => {
   const g = partie('moyen');
   assert.strictEqual(g.player.maxHp, 3);
   assert.ok(!cartesPossibles(g).has('shield'));
   assert.ok(cartesPossibles(g).has('heart'));
   assert.ok(coeurEnColere(g));
+  assert.strictEqual(finDeSalle(g), 'upgrade');
 });
 
-test('difficile : 3 coeurs, ni bouclier, ni coeur bonus, ni coeur quand le dragon se fâche', () => {
+test('difficile : 3 coeurs, aucun pouvoir, pas de coeur quand le dragon se fâche', () => {
   const g = partie('difficile');
   assert.strictEqual(g.player.maxHp, 3);
-  assert.ok(!cartesPossibles(g).has('shield'));
   assert.ok(!coeurEnColere(g));
-  // un coeur ramassé à pleine vie ne devient pas un coeur bonus
-  const p = g.player;
-  g.pickups = [{ kind: 'heart', x: p.x, y: p.y - 20, vy: 0, t: 0, land: p.y - 20 }];
-  g.updatePickups(0.016);
-  assert.strictEqual(p.bonus, 0);
+  g.player.hp = 1;
+  assert.strictEqual(finDeSalle(g), 'open', 'pas d\'écran de pouvoirs : la porte s\'ouvre');
+  assert.strictEqual(g.player.hp, 2, 'le dragon battu rend un coeur');
+  assert.deepStrictEqual(g.ups, {});
 });
 
-test('dans les trois, on regagne un coeur en battant un dragon (au choix du pouvoir)', () => {
-  for (const mode of ['facile', 'moyen', 'difficile']) {
+test('facile et moyen : on regagne un coeur au choix du pouvoir', () => {
+  for (const mode of ['facile', 'moyen']) {
     const g = partie(mode);
     g.player.hp = 1;
     g.state = 'upgrade';
