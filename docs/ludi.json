@@ -15,7 +15,7 @@
   "age": { "min": 6, "max": 12 },
   "reading": "none",
   "learning": {
-    "level": "core",
+    "level": "side",
     "domains": ["emotions.frustration", "motricite.reflexes", "strategie.choix"],
     "what": {
       "fr": "Accepter de perdre et tout recommencer. La plupart des jeux disent « bravo » à chaque pas ; celui-ci est exigeant. Il n'y a pas de seconde chance : une défaite renvoie à la salle 1 et il faut refaire tous les dragons. On y travaille la gestion de la frustration et la persévérance, et au passage les réflexes et la lecture des attaques d'un boss.",
