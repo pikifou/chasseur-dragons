@@ -1,6 +1,6 @@
 import base64, json, os, sys
 root = os.path.dirname(os.path.abspath(__file__))
-names = ['hero','dragon_vert','dragon_rouge','dragon_glace','dragon_orage','dragon_roi','sol_pierre','sol_glace','sol_lave']
+names = ['hero','hero_idle_dirs','hero_aim_dirs','hero_walk_dirs','effets','dragon_vert','dragon_rouge','dragon_glace','dragon_orage','dragon_roi','sol_pierre','sol_glace','sol_lave','sol_roi'] + ['fx_'+n for n in ['fire','green','shard','storm','gold','snow']]
 dev = '--dev' in sys.argv
 pwa_out = sys.argv[sys.argv.index('--pwa')+1] if '--pwa' in sys.argv else None
 assets = {}
@@ -18,7 +18,8 @@ music = {}
 for n in ['pierre', 'glace', 'lave', 'roi']:
     p = os.path.join(root, 'assets', 'music', n + '.mp3')
     music[n] = ('assets/music/%s.mp3' % n) if dev else 'data:audio/mpeg;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
-html = html.replace('/*ASSETS*/', 'window.ASSETS=' + json.dumps(assets) + ';window.MUSIC=' + json.dumps(music) + ';')
+sprites = json.loads(open(os.path.join(root,'assets','sprites.json'), encoding='utf-8').read())
+html = html.replace('/*ASSETS*/', 'window.ASSETS=' + json.dumps(assets) + ';window.SPRITES=' + json.dumps(sprites) + ';window.MUSIC=' + json.dumps(music) + ';')
 # src/ludi.js : le kit Ludiworld, copié tel quel depuis https://pikifou.github.io/ludiworld/kit/ludi.js (intégré pour marcher hors ligne)
 html = html.replace('/*LUDI*/', rd('ludi.js')).replace('/*CORE*/', rd('core.js')).replace('/*RENDER*/', rd('render.js')).replace('/*MAIN*/', rd('main.js'))
 out = os.path.join(root, 'preview.html' if dev else 'index.html')

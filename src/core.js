@@ -388,7 +388,8 @@ class Game {
   fire(d, a, spd, o = {}) {
     const m = o.fromBody ? { x: d.x, y: d.y } : this.mouth(d);
     const b = { x: m.x, y: m.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: o.r || 9, col: o.col || d.col, life: o.life || 8, t: 0,
-      kind: o.kind || 'orb', bounce: o.bounce || 0, hom: o.hom || 0, homT: o.homT || 0, spd };
+      kind: o.kind || 'orb', bounce: o.bounce || 0, hom: o.hom || 0, homT: o.homT || 0, spd,
+      emitPhase: d.anim, smallEmitter: !!d.minion };
     this.bullets.push(b); return b;
   }
   spawnWhelp(x, y) {
