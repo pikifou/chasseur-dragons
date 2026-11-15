@@ -54,7 +54,7 @@ const I18N = {
     'blocked': 'Bloqué !', 'angry': 'Il se fâche !', 'bonusHeart': 'Coeur bonus !',
     
     
-    'title1': 'CHASSEUR', 'title2': 'DE DRAGONS', 'play': 'JOUER',
+    'title1': 'CHASSEUR', 'title2': 'DE DRAGONS', 'play': 'JOUER', 'fini': 'FINI', 'complet': 'COMPLET {n}/3',
     
     
     'install': "INSTALLER L'APPLI", 'iosInstall1': "Pour l'installer :", 'iosInstall2': "Partager puis « Sur l'écran d'accueil »",
@@ -96,7 +96,7 @@ const I18N = {
     'blocked': 'Blocked!', 'angry': "He's angry!", 'bonusHeart': 'Bonus heart!',
     
     
-    'title1': 'DRAGON', 'title2': 'HUNTER', 'play': 'PLAY',
+    'title1': 'DRAGON', 'title2': 'HUNTER', 'play': 'PLAY', 'fini': 'FINISHED', 'complet': 'COMPLETE {n}/3',
     
     
     'install': 'INSTALL THE APP', 'iosInstall1': 'To install it:', 'iosInstall2': 'Share, then "Add to Home Screen"',

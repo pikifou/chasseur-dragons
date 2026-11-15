@@ -111,6 +111,11 @@ const store = {
   set(v) { try { if (v) localStorage.setItem('dragon-save', JSON.stringify(v)); else localStorage.removeItem('dragon-save'); } catch (e) {} },
 };
 
+// Les modes gagnés (facile, moyen, difficile) : « FINI » dès qu'un mode est gagné, « COMPLET n/3 » pour les trois.
+const VICT = (() => { try { const v = JSON.parse(localStorage.getItem('dragon-victoires') || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+DR.victoires = VICT;
+function victoiresRanger() { try { localStorage.setItem('dragon-victoires', JSON.stringify(VICT)); } catch (e) {} }
+
 // ------------------------------------------------------------------ Ludiworld (kit ludi.js)
 // Ouvert seul, le jeu ne change pas : le kit garde tout dans le navigateur et n'envoie rien.
 // Ouvert depuis le launcher Ludiworld, il lui dit où l'enfant peut s'arrêter (fin douce), la salle atteinte et les records.
@@ -119,7 +124,18 @@ const DANS_LUDI = !!(LUDI && LUDI.inLauncher());
 let ludiEtat = 'title', ludiChoisi = false, ludiSalleDite = false, ludiPartieEntiere = false, ludiSalleMax = 0;
 try { const d = LUDI && LUDI.data(); ludiSalleMax = d && d.progress.dragon ? +d.progress.dragon.value || 0 : 0; } catch (e) {}
 // appelé à chaque image : suit les changements d'état du jeu
+function victoireDite() {
+  const n = ['facile', 'moyen', 'difficile'].filter(m => VICT[m]).length;
+  if (LUDI && n) { LUDI.fini(); LUDI.complet(n / 3); LUDI.save({ v: 1, victoires: VICT }); }
+}
+if (LUDI) {
+  // Les victoires suivent l'enfant dans son compte : on réunit celles de cet appareil et celles d'ailleurs.
+  LUDI.onRestore(d => { if (!d || !d.victoires) return; for (const m of ['facile', 'moyen', 'difficile']) if (d.victoires[m]) VICT[m] = true; victoiresRanger(); victoireDite(); });
+  if (['facile', 'moyen', 'difficile'].some(m => VICT[m])) victoireDite();
+}
 function ludiSuivi() {
+  // une victoire est retenue même hors Ludiworld : l'écran du titre la montre
+  if (game.state === 'end' && !VICT[game.mode]) { VICT[game.mode] = true; victoiresRanger(); victoireDite(); }
   if (!LUDI) return;
   const st = game.state, n = game.levelIdx + 1;
   // la salle la plus loin atteinte (redite une fois par visite, pour le launcher)

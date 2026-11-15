@@ -593,6 +593,17 @@ function drawTitle(ctx, game, t, saved) {
     flag(ctx, code, x, 10, 46, 31, I18N.lang === code);
     R.buttons.push({ x: x - 6, y: 0, w: 58, h: 50, action: 'lang:' + code });
   });
+  // Où en est le joueur : « FINI » dès qu'un mode a été gagné, puis « COMPLET n/3 » (facile, moyen, difficile).
+  { const gagnes = ['facile', 'moyen', 'difficile'].filter(m => (R.victoires || {})[m]).length;
+    if (gagnes) {
+      const labels = [tr('fini'), tr('complet', { n: gagnes })], ws = [160, 200], gap = 14, x0 = 340 - (ws[0] + ws[1] + gap) / 2, y = 228;
+      labels.forEach((lb, i) => {
+        const x = x0 + (i ? ws[0] + gap : 0);
+        rrect(ctx, x, y - 24, ws[i], 48, 14); ctx.fillStyle = i ? '#ffe7a6' : '#2a1206'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#2a1206'; ctx.stroke();
+        if (!i) { ctx.save(); ctx.strokeStyle = '#ffd84a'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + 16, y); ctx.lineTo(x + 26, y + 10); ctx.lineTo(x + 44, y - 10); ctx.stroke(); ctx.restore(); }
+        txt(ctx, lb, x + (i ? ws[i] / 2 : 100), y + 2, i ? 21 : 22, i ? '#2a1206' : '#ffd84a', 'center');
+      });
+    } }
   button(ctx, tr('play'), 325, 680, 280, 78, 'new', '#ffbf2a', t);
   // choix de la difficulté
   { const modes = [['facile', tr('mode.facile')], ['moyen', tr('mode.moyen')], ['difficile', tr('mode.difficile')]], y = 765, bw = 118, gap = 8, x0 = 340 - (bw * 3 + gap * 2) / 2;
@@ -600,6 +611,10 @@ function drawTitle(ctx, game, t, saved) {
       const on = game.mode === id, x = x0 + i * (bw + gap);
       rrect(ctx, x, y - 19, bw, 38, 12); ctx.fillStyle = on ? '#ffbf2a' : 'rgba(10,6,20,.75)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = on ? '#2a1206' : 'rgba(255,231,166,.6)'; ctx.stroke();
       txt(ctx, label, x + bw / 2, y + 2, 17, on ? '#2a1206' : '#ffe7a6', 'center', on ? null : '#140a20', 4);
+      if ((R.victoires || {})[id]) { // mode gagné : une coche dans un rond doré (forme + couleur)
+        ctx.save(); ctx.beginPath(); ctx.arc(x + bw - 6, y - 17, 13, 0, TAU); ctx.fillStyle = '#ffd84a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#2a1206'; ctx.stroke();
+        ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + bw - 12, y - 17); ctx.lineTo(x + bw - 7, y - 12); ctx.lineTo(x + bw - 0, y - 22); ctx.stroke(); ctx.restore();
+      }
       R.buttons.push({ x, y: y - 22, w: bw, h: 44, action: 'mode:' + id });
     });
     const d = tr('mode.' + game.mode + '.d');
