@@ -1,6 +1,6 @@
 import base64, json, os, sys
 root = os.path.dirname(os.path.abspath(__file__))
-names = ['hero','hero_idle_dirs','hero_aim_dirs','hero_walk_dirs','effets','dragon_vert','dragon_rouge','dragon_glace','dragon_orage','dragon_roi','sol_pierre','sol_glace','sol_lave','sol_roi'] + ['fx_'+n for n in ['fire','green','shard','storm','gold','snow']]
+names = ['histoire_debut','histoire_fin','hero','hero_idle_dirs','hero_aim_dirs','hero_walk_dirs','effets','dragon_vert','dragon_rouge','dragon_glace','dragon_orage','dragon_roi','sol_pierre','sol_glace','sol_lave','sol_roi'] + ['fx_'+n for n in ['fire','green','shard','storm','gold','snow']]
 dev = '--dev' in sys.argv
 pwa_out = sys.argv[sys.argv.index('--pwa')+1] if '--pwa' in sys.argv else None
 assets = {}
@@ -19,7 +19,8 @@ for n in ['pierre', 'glace', 'lave', 'roi']:
     p = os.path.join(root, 'assets', 'music', n + '.mp3')
     music[n] = ('assets/music/%s.mp3' % n) if dev else 'data:audio/mpeg;base64,' + base64.b64encode(open(p, 'rb').read()).decode()
 sprites = json.loads(open(os.path.join(root,'assets','sprites.json'), encoding='utf-8').read())
-html = html.replace('/*ASSETS*/', 'window.ASSETS=' + json.dumps(assets) + ';window.SPRITES=' + json.dumps(sprites) + ';window.MUSIC=' + json.dumps(music) + ';')
+cine = {n: 'assets/cine/%s.mp4' % n for n in ['intro', 'fin']} if dev else {}
+html = html.replace('/*ASSETS*/', 'window.CINE=' + json.dumps(cine) + ';window.ASSETS=' + json.dumps(assets) + ';window.SPRITES=' + json.dumps(sprites) + ';window.MUSIC=' + json.dumps(music) + ';')
 # src/ludi.js : le kit Ludiworld, copié tel quel depuis https://pikifou.github.io/ludiworld/kit/ludi.js (intégré pour marcher hors ligne)
 html = html.replace('/*LUDI*/', rd('ludi.js')).replace('/*CORE*/', rd('core.js')).replace('/*RENDER*/', rd('render.js')).replace('/*MAIN*/', rd('main.js'))
 out = os.path.join(root, 'preview.html' if dev else 'index.html')
@@ -40,6 +41,10 @@ if pwa_out:
     page = page.replace('window.MUSIC=' + json.dumps(music), 'window.MUSIC=' + json.dumps({n: 'music/%s.mp3' % n for n in music}))
     os.makedirs(os.path.join(pwa_out, 'music'), exist_ok=True)
     for n in music: shutil.copy(os.path.join(root, 'assets', 'music', n + '.mp3'), os.path.join(pwa_out, 'music'))
+    # les petites vidéos de l'histoire : seulement dans la version installée (le fichier unique montre l'image)
+    page = page.replace('window.CINE={}', 'window.CINE=' + json.dumps({n: 'cine/%s.mp4' % n for n in ['intro', 'fin']}))
+    os.makedirs(os.path.join(pwa_out, 'cine'), exist_ok=True)
+    for n in ['intro', 'fin']: shutil.copy(os.path.join(root, 'assets', 'cine', n + '.mp4'), os.path.join(pwa_out, 'cine'))
     open(os.path.join(pwa_out,'index.html'),'w',encoding='utf-8').write(page)
     icons = ['icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','favicon.png']
     for f in icons: shutil.copy(os.path.join(root,'pwa',f), pwa_out)
@@ -64,6 +69,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.includes('/cine/')) return; // les vidéos : directement au réseau (lecture par morceaux)
   // la page : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
   if (req.mode === 'navigate') { e.respondWith(fetch(req).then(res => { const c = res.clone(); caches.open(CACHE).then(x => x.put('./index.html', c)); return res; }).catch(() => caches.match('./index.html'))); return; }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));

@@ -55,6 +55,8 @@ const I18N = {
     
     
     'title1': 'CHASSEUR', 'title2': 'DE DRAGONS', 'play': 'JOUER', 'fini': 'FINI', 'complet': 'COMPLET {n}/3',
+    'story1': 'Le Roi Dragon et sa bande attaquent le village !', 'story2': 'Monte jusqu\u2019à son château, salle après salle, et ramène la paix.', 'storyGo': 'EN ROUTE !', 'skip': 'PASSER',
+    'end1': 'Le Roi Dragon est vaincu !', 'end2': 'Le village est sauvé, et tout le monde fête son héros.', 'endTitle': 'FIN', 'endGo': 'CONTINUER',
     
     
     'install': "INSTALLER L'APPLI", 'iosInstall1': "Pour l'installer :", 'iosInstall2': "Partager puis « Sur l'écran d'accueil »",
@@ -97,6 +99,8 @@ const I18N = {
     
     
     'title1': 'DRAGON', 'title2': 'HUNTER', 'play': 'PLAY', 'fini': 'FINISHED', 'complet': 'COMPLETE {n}/3',
+    'story1': 'The Dragon King and his gang are attacking the village!', 'story2': 'Climb up to his castle, room after room, and bring back peace.', 'storyGo': 'LET\u2019S GO!', 'skip': 'SKIP',
+    'end1': 'The Dragon King is defeated!', 'end2': 'The village is saved, and everyone celebrates its hero.', 'endTitle': 'THE END', 'endGo': 'CONTINUE',
     
     
     'install': 'INSTALL THE APP', 'iosInstall1': 'To install it:', 'iosInstall2': 'Share, then "Add to Home Screen"',

@@ -217,6 +217,35 @@ window.addEventListener('popstate', () => {
 });
 if (PWA && 'serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 
+// ------------------------------------------------------------------ histoire : une intro au départ, une fin quand le Roi Dragon tombe
+// Une petite vidéo si elle est là (version installée), sinon directement l'image et le texte (fichier unique, hors ligne).
+const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const CINE = {
+  intro: { video: (window.CINE || {}).intro, image: ASSETS.histoire_debut, titre: null, l1: 'story1', l2: 'story2', go: 'storyGo' },
+  fin: { video: (window.CINE || {}).fin, image: ASSETS.histoire_fin, titre: 'endTitle', l1: 'end1', l2: 'end2', go: 'endGo' },
+};
+let cineFin = null;
+function cinematique(nom, ensuite) {
+  const c = CINE[nom], box = document.getElementById('cine'), vid = box.querySelector('video'), img = box.querySelector('img');
+  const h2 = box.querySelector('h2');
+  h2.textContent = c.titre ? tr(c.titre) : ''; h2.hidden = !c.titre;
+  box.querySelector('.l1').textContent = tr(c.l1); box.querySelector('.l2').textContent = tr(c.l2);
+  box.querySelector('.go').textContent = tr(c.go); box.querySelector('.passer').textContent = tr('skip');
+  img.src = c.image; box.classList.remove('texte'); box.hidden = false;
+  const texte = () => { vid.pause(); box.classList.add('texte'); };
+  vid.onended = texte; vid.onerror = texte;
+  if (c.video && !REDUCED_MOTION) { vid.hidden = false; vid.src = c.video; const p = vid.play(); if (p && p.catch) p.catch(texte); }
+  else { vid.hidden = true; vid.removeAttribute('src'); texte(); }
+  box.querySelector('.go').onclick = () => { vid.pause(); vid.removeAttribute('src'); box.hidden = true; if (ensuite) ensuite(); };
+  box.querySelector('.passer').onclick = texte;
+}
+// la fin se joue une fois par victoire, quand l'écran de victoire apparaît
+// pour les tests en navigateur
+window.__dragons = { get game() { return game; }, act: a => act(a) };
+function suiviHistoire() {
+  if (game.state === 'end' && cineFin !== game.runTime) { cineFin = game.runTime; cinematique('fin'); }
+}
+
 function act(a) {
   if (a === 'mute') { if (DR.soundPanel) closeSound(); else openSound(); return; }
   if (a === 'soundClose') { closeSound(); return; }
@@ -224,7 +253,11 @@ function act(a) {
   if (a === 'resume') { game.paused = false; return; }
   if (a === 'menu') { game.paused = false; game.state = 'title'; try { history.back(); } catch (e) {} return; }
   if (a === 'install') { install(); return; }
-  if (a === 'new') { DR.tutoMoved = false; if (game.state === 'title') enterGame(); game.startNew(); ludiPartieEntiere = true; return; }
+  if (a === 'new') {
+    DR.tutoMoved = false; ludiPartieEntiere = true;
+    if (game.state === 'title') { enterGame(); cinematique('intro', () => game.startNew()); return; }
+    game.startNew(); return;
+  }
   if (a.startsWith('lang:')) { I18N.lang = a.slice(5); try { localStorage.setItem('dragon-lang', I18N.lang); } catch (e) {} applyLang(); Snd.play('cards'); return; }
   if (a.startsWith('mode:')) { game.mode = a.slice(5); try { localStorage.setItem('dragon-difficulte', game.mode); } catch (e) {} Snd.play('cards'); return; }
   if (a.startsWith('card')) { game.chooseUpgrade(+a.slice(4)); return; }
@@ -274,7 +307,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   game.update(dt, input());
-  ludiSuivi();
+  ludiSuivi(); suiviHistoire();
   if (Snd.ctx) {
     const st = game.state;
     const tr = st === 'title' || st === 'end' ? 'pierre' : game.level.king ? 'roi' : ['pierre', 'glace', 'lave'][game.level.world];
