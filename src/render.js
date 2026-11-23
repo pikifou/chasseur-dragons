@@ -488,33 +488,66 @@ function drawHUD(ctx, game, t) {
 }
 function speaker(ctx) {
   R.buttons.push({ x: W - 46, y: 0, w: 46, h: 40, action: 'mute' });
-  const v = R.vol || { music: 1, sfx: 1 }, off = v.music <= 0 && v.sfx <= 0;
+  // barré quand la musique et les bruitages sont coupés (la forme le dit, pas seulement la couleur)
+  const v = R.vol || { music: 1, sfx: 1 }, on = R.son || { musique: true, bruitages: true }, off = !on.musique && !on.bruitages;
   ctx.save(); ctx.translate(W - 22, 21); ctx.fillStyle = '#ffe7a6'; ctx.strokeStyle = '#ffe7a6'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(-4, -4); ctx.lineTo(2, -10); ctx.lineTo(2, 10); ctx.lineTo(-4, 4); ctx.lineTo(-9, 4); ctx.closePath(); ctx.fill();
   if (off) { ctx.beginPath(); ctx.moveTo(6, -6); ctx.lineTo(14, 6); ctx.moveTo(14, -6); ctx.lineTo(6, 6); ctx.stroke(); }
-  else { ctx.beginPath(); ctx.arc(3, 0, 7, -.8, .8); ctx.stroke(); if (Math.max(v.music, v.sfx) > .5) { ctx.beginPath(); ctx.arc(3, 0, 12, -.8, .8); ctx.stroke(); } }
+  else { ctx.beginPath(); ctx.arc(3, 0, 7, -.8, .8); ctx.stroke(); if (Math.max(on.musique ? v.music : 0, on.bruitages ? v.sfx : 0) > .5) { ctx.beginPath(); ctx.arc(3, 0, 12, -.8, .8); ctx.stroke(); } }
+  ctx.restore();
+}
+// Le petit dessin de chaque réglage (note, éclat, bulle) ; coupé : barré d'un trait (forme + couleur).
+function iconeSon(ctx, k, x, y, on) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, 24, 0, TAU); ctx.fillStyle = on ? '#ffbf2a' : 'rgba(0,0,0,.5)'; ctx.fill();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = on ? '#2a1206' : 'rgba(255,231,166,.55)'; ctx.stroke();
+  const c = on ? '#2a1206' : 'rgba(255,231,166,.7)'; ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (k === 'music') {
+    ctx.beginPath(); ctx.ellipse(x - 5, y + 8, 6, 4.5, -.4, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, y + 7); ctx.lineTo(x, y - 12); ctx.quadraticCurveTo(x + 6, y - 6, x + 11, y - 5); ctx.stroke();
+  } else if (k === 'sfx') {
+    ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * TAU / 16, r = i % 2 ? 6 : 13; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+  } else {
+    rrect(ctx, x - 13, y - 11, 26, 17, 6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 6, y + 5); ctx.lineTo(x - 9, y + 12); ctx.lineTo(x + 1, y + 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = on ? '#ffbf2a' : 'rgba(40,30,50,1)'; for (const dx of [-6, 0, 6]) { ctx.beginPath(); ctx.arc(x + dx, y - 2.5, 2, 0, TAU); ctx.fill(); }
+  }
+  if (!on) { // le trait qui barre : clair, cerné de sombre
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#140a20'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(x - 15, y + 15); ctx.lineTo(x + 15, y - 15); ctx.stroke();
+    ctx.strokeStyle = '#ff8a7a'; ctx.lineWidth = 4.5; ctx.stroke();
+  }
   ctx.restore();
 }
 function drawSound(ctx, t) {
   R.buttons = [];
   ctx.fillStyle = 'rgba(6,4,14,.75)'; ctx.fillRect(0, 0, W, H);
-  const cx = W / 2, top = 300, w = 420, h = 360;
+  const cx = W / 2, top = 250, w = 440, h = 460;
   rrect(ctx, cx - w / 2, top + 8, w, h, 22); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fill();
   rrect(ctx, cx - w / 2, top, w, h, 22);
   const g = ctx.createLinearGradient(0, top, 0, top + h); g.addColorStop(0, '#29324a'); g.addColorStop(1, '#151b2c');
   ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#c7a66b'; ctx.stroke();
   txt(ctx, tr('sound'), cx, top + 44, 38, '#ffd34a', 'center', '#2a1206', 8);
-  const v = R.vol || { music: 1, sfx: 1 };
-  [['music', tr('music'), top + 125], ['sfx', tr('sfx'), top + 215]].forEach(([k, label, y]) => {
-    const sx = cx - 160, sw = 320, val = v[k];
+  // Chaque ligne : un rond qui allume ou coupe (pour tout Ludiworld), et pour la musique et les bruitages une réglette de niveau.
+  const v = R.vol || { music: 1, sfx: 1 }, on = R.son || { musique: true, bruitages: true, voix: true };
+  [['music', 'musique', tr('music'), top + 130], ['sfx', 'bruitages', tr('sfx'), top + 225], ['voice', 'voix', tr('voice'), top + 320]].forEach(([k, ch, label, y]) => {
+    const ix = cx - 175, sx = cx - 120, sw = 290, actif = !!on[ch];
+    iconeSon(ctx, k, ix, y - 8, actif);
+    R.buttons.push({ x: ix - 32, y: y - 40, w: 64, h: 64, action: 'son:' + ch });
+    if (k === 'voice') {
+      txt(ctx, label, sx, y - 8, 22, '#ffffff', 'left', '#140a20', 5);
+      txt(ctx, actif ? tr('sonOui') : tr('sonNon'), sx + sw, y - 8, 20, actif ? '#ffe7a6' : '#ffb0a6', 'right', '#140a20', 5);
+      R.buttons.push({ x: sx - 10, y: y - 40, w: sw + 20, h: 64, action: 'son:' + ch });
+      return;
+    }
+    const val = actif ? v[k] : 0;
     txt(ctx, label, sx, y - 30, 22, '#ffffff', 'left', '#140a20', 5);
-    txt(ctx, Math.round(val * 100) + ' %', sx + sw, y - 30, 20, '#ffe7a6', 'right', '#140a20', 5);
+    txt(ctx, actif ? Math.round(val * 100) + ' %' : tr('sonNon'), sx + sw, y - 30, 20, actif ? '#ffe7a6' : '#ffb0a6', 'right', '#140a20', 5);
     rrect(ctx, sx, y - 7, sw, 14, 7); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fill();
     if (val > 0) { rrect(ctx, sx, y - 7, Math.max(14, sw * val), 14, 7); ctx.fillStyle = '#ffbf2a'; ctx.fill(); }
     ctx.beginPath(); ctx.arc(sx + sw * val, y, 17, 0, TAU); ctx.fillStyle = '#fff6dc'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#2a1206'; ctx.stroke();
-    R.buttons.push({ x: sx - 24, y: y - 32, w: sw + 48, h: 64, action: 'slider', kind: k, sx, sw });
+    R.buttons.push({ x: sx - 18, y: y - 32, w: sw + 42, h: 64, action: 'slider', kind: k, sx, sw });
   });
-  button(ctx, tr('ok'), cx, top + 300, 180, 64, 'soundClose', '#ffbf2a', t);
+  button(ctx, tr('ok'), cx, top + 400, 180, 64, 'soundClose', '#ffbf2a', t);
 }
 
 function drawBanner(ctx, b) {

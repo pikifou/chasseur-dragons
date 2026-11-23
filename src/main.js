@@ -13,18 +13,38 @@ const Snd = {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     this.ctx = new AC(); this.out = this.ctx.createGain(); this.out.gain.value = .8;
-    this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = this.vol.sfx; this.sfxBus.connect(this.out);
+    this.sfxBus = this.ctx.createGain(); this.sfxBus.gain.value = this.gainSfx(); this.sfxBus.connect(this.out);
     const comp = this.ctx.createDynamicsCompressor(); this.out.connect(comp); comp.connect(this.ctx.destination);
     const len = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this.startMusic();
   },
+  // Le niveau de chaque réglette (gardé par le jeu) ; allumé ou coupé, c'est Ludiworld qui le dit (Snd.on, via le kit).
   vol: { music: .7, sfx: 1 },
+  VOL_DEFAUT: { music: .7, sfx: 1 },
+  on: { musique: true, bruitages: true, voix: true },
   MUSIC_GAIN: .55,
+  gainSfx() { return this.on.bruitages ? this.vol.sfx : 0; },
+  gainMusic() { return this.on.musique ? this.vol.music * this.MUSIC_GAIN : 0; },
+  appliquer() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.sfxBus) this.sfxBus.gain.setTargetAtTime(this.gainSfx(), t, .02);
+    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.gainMusic(), t, .02);
+  },
+  // le réglage de Ludiworld (musique, bruitages, voix) : à l'ouverture, puis à chaque changement
+  regler(s) {
+    for (const k of ['musique', 'bruitages', 'voix']) if (typeof s[k] === 'boolean') this.on[k] = s[k];
+    // rallumé avec une réglette tout en bas : on la remet au niveau de départ, sinon on n'entendrait rien
+    if (this.on.musique && this.vol.music < .05) this.vol.music = this.VOL_DEFAUT.music;
+    if (this.on.bruitages && this.vol.sfx < .05) this.vol.sfx = this.VOL_DEFAUT.sfx;
+    // la voix coupée se tait tout de suite
+    if (!this.on.voix) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
+    this.appliquer();
+  },
   setVolume(kind, v) {
     this.vol[kind] = Math.max(0, Math.min(1, v));
-    if (kind === 'sfx' && this.sfxBus) this.sfxBus.gain.setTargetAtTime(this.vol.sfx, this.ctx.currentTime, .02);
-    if (kind === 'music' && this.musicBus) this.musicBus.gain.setTargetAtTime(this.vol.music * this.MUSIC_GAIN, this.ctx.currentTime, .02);
+    this.appliquer();
     try { localStorage.setItem('dragon-volume', JSON.stringify(this.vol)); } catch (e) {}
   },
   tone(type, f0, f1, dur, vol, when = 0, dest) {
@@ -40,7 +60,7 @@ const Snd = {
     s.connect(f); f.connect(g); g.connect(this.sfxBus); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
   },
   play(name) {
-    if (!this.ctx || this.vol.sfx <= 0) return;
+    if (!this.ctx || !this.on.bruitages || this.vol.sfx <= 0) return;
     const now = this.ctx.currentTime, gap = { hit: .045, crit: .05, gem: .04, spit: .06, fire: .08, shoot: .05, pop: .08, warn: .12, tell: .2 }[name] || 0;
     if (gap && this.last[name] && now - this.last[name] < gap) return; this.last[name] = now;
     switch (name) {
@@ -76,7 +96,7 @@ const Snd = {
   },
   // musiques (boucles ElevenLabs) : une par monde + le Roi Dragon
   startMusic() {
-    const c = this.ctx; this.musicBus = c.createGain(); this.musicBus.gain.value = this.vol.music * this.MUSIC_GAIN; this.musicBus.connect(this.out);
+    const c = this.ctx; this.musicBus = c.createGain(); this.musicBus.gain.value = this.gainMusic(); this.musicBus.connect(this.out);
     this.buffers = {}; this.track = null; this.cur = null;
     const src = window.MUSIC || {};
     for (const k in src) {
@@ -178,12 +198,24 @@ window.addEventListener('resize', resize); resize();
 
 const game = new Game({ sfx: n => Snd.play(n), store });
 window.__game = game; window.__snd = Snd;
-try { const v = JSON.parse(localStorage.getItem('dragon-volume') || 'null'); if (v) { Snd.vol.music = +v.music; Snd.vol.sfx = +v.sfx; } } catch (e) {}
-DR.vol = Snd.vol;
+// Le niveau des réglettes, gardé sur l'appareil. Un ancien niveau à 0 ne coupe plus rien : on revient au niveau de départ.
+try { const v = JSON.parse(localStorage.getItem('dragon-volume') || 'null'); if (v) for (const k of ['music', 'sfx']) { const n = +v[k]; if (n >= .05 && n <= 1) Snd.vol[k] = n; } } catch (e) {}
+DR.vol = Snd.vol; DR.son = Snd.on;
+// Le son : allumé au départ, réglé par Ludiworld pour toute la maison (musique, bruitages, voix séparés).
+// Le bouton du jeu le change pour tous les jeux de Ludiworld ; ouvert seul, pour cet appareil.
+if (LUDI && LUDI.onSon) LUDI.onSon(s => Snd.regler(s));
+function reglerSon(o) { if (LUDI && LUDI.reglerSon) LUDI.reglerSon(o); else Snd.regler(o); }
+const CANAL = { music: 'musique', sfx: 'bruitages' };
 let soundPaused = false, drag = null;
 function openSound() { DR.soundPanel = true; soundPaused = false; if (!game.paused && ['intro', 'fight', 'walk', 'open', 'victory', 'loot'].includes(game.state)) { game.paused = true; soundPaused = true; } }
 function closeSound() { DR.soundPanel = false; if (soundPaused) game.paused = false; soundPaused = false; }
-function slide(b, x) { Snd.setVolume(b.kind, (x - b.sx) / b.sw); }
+// La réglette : tout en bas, elle coupe (pour toute la maison) et garde le niveau d'avant ; remontée, elle rallume.
+function slide(d, x) {
+  const b = d.b, ch = CANAL[b.kind], v = Math.max(0, Math.min(1, (x - b.sx) / b.sw));
+  if (v < .04) { if (Snd.vol[b.kind] !== d.start) Snd.setVolume(b.kind, d.start); if (Snd.on[ch]) reglerSon({ [ch]: false }); return; }
+  Snd.setVolume(b.kind, v);
+  if (!Snd.on[ch]) reglerSon({ [ch]: true });
+}
 try { const md = localStorage.getItem('dragon-difficulte'); game.mode = ['facile', 'moyen', 'difficile'].includes(md) ? md : 'facile'; } catch (e) {}
 
 // ---- contrôles
@@ -249,6 +281,7 @@ function suiviHistoire() {
 function act(a) {
   if (a === 'mute') { if (DR.soundPanel) closeSound(); else openSound(); return; }
   if (a === 'soundClose') { closeSound(); return; }
+  if (a.startsWith('son:')) { const ch = a.slice(4); reglerSon({ [ch]: !Snd.on[ch] }); Snd.play('cards'); return; }
   if (a === 'pause') { game.paused = true; return; }
   if (a === 'resume') { game.paused = false; return; }
   if (a === 'menu') { game.paused = false; game.state = 'title'; try { history.back(); } catch (e) {} return; }
@@ -266,14 +299,14 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); Snd.init();
   const p = toLogic(e);
   for (const b of DR.buttons) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
-    if (b.kind) { drag = { b, id: e.pointerId }; slide(b, p.x); try { cv.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    if (b.kind) { drag = { b, id: e.pointerId, start: Snd.vol[b.kind] }; slide(drag, p.x); try { cv.setPointerCapture(e.pointerId); } catch (er) {} return; }
     act(b.action); return;
   }
   if (game.paused || DR.soundPanel) return;
   if (!joy.active) { joy.active = true; joy.id = e.pointerId; joy.bx = p.x; joy.by = p.y; joy.dx = joy.dy = 0; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
 });
 cv.addEventListener('pointermove', e => {
-  if (drag && e.pointerId === drag.id) { slide(drag.b, toLogic(e).x); return; }
+  if (drag && e.pointerId === drag.id) { slide(drag, toLogic(e).x); return; }
   if (!joy.active || e.pointerId !== joy.id) return;
   const p = toLogic(e); let dx = (p.x - joy.bx) / 58, dy = (p.y - joy.by) / 58; const m = Math.hypot(dx, dy);
   if (m > 1) { joy.bx += (p.x - joy.bx) * (1 - 1 / m); joy.by += (p.y - joy.by) * (1 - 1 / m); dx /= m; dy /= m; }
