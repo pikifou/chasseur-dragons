@@ -69,6 +69,10 @@ const I18N = {
     'bravo': 'BRAVO !', 'kingDefeated': 'Le Roi Dragon est vaincu !', 'time': 'Temps : {m} min {s}',
     
     'tutoMove': 'Glisse ton doigt pour bouger', 'tutoShoot': 'Arrête-toi pour tirer !',
+    'newRun': 'NOUVELLE PARTIE', 'savedAt': 'Ta partie : salle {n} / {m}', 'timeUp': 'Le temps de jeu est fini.',
+    'glace.t': 'LE DONJON EST LIBRE !', 'glace.1': 'Le fermier Mathis était enfermé ici. « Merci ! Sans toi, je serais encore en cage. »', 'glace.2': '« Les dragons ont emmené la petite Lila dans la grotte de glace. Vas-y vite ! »', 'glace.go': 'VERS LA GLACE',
+    'feu.t': 'LILA EST SAUVÉE !', 'feu.1': '« Merci ! J’avais si froid, et mon oie aussi. »', 'feu.2': '« Grand-mère Rose est prisonnière de la forge. Les dragons de feu la gardent. »', 'feu.go': 'VERS LE FEU',
+    'roi.t': 'GRAND-MÈRE ROSE EST LIBRE !', 'roi.1': '« Merci, mon grand ! Tout le village compte sur toi. »', 'roi.2': '« Il ne reste que le Roi Dragon. Il t’attend dans sa salle du trône. Courage ! »', 'roi.go': 'AU COMBAT !',
     'victory': 'VICTOIRE !', 'goDoor': 'Monte vers la porte !', 'pause': 'PAUSE', 'resume': 'REPRENDRE', 'loading': 'Chargement…',
   },
   en: {
@@ -113,6 +117,10 @@ const I18N = {
     'bravo': 'WELL DONE!', 'kingDefeated': 'The Dragon King is defeated!', 'time': 'Time: {m} min {s}',
     
     'tutoMove': 'Slide your finger to move', 'tutoShoot': 'Stop to shoot!',
+    'newRun': 'NEW GAME', 'savedAt': 'Your game: room {n} / {m}', 'timeUp': 'Playtime is over.',
+    'glace.t': 'THE DUNGEON IS FREE!', 'glace.1': 'Farmer Mathis was locked up here. “Thank you! Without you, I’d still be in a cage.”', 'glace.2': '“The dragons took little Lila to the ice cave. Hurry!”', 'glace.go': 'TO THE ICE',
+    'feu.t': 'LILA IS SAVED!', 'feu.1': '“Thank you! I was so cold, and so was my goose.”', 'feu.2': '“Granny Rose is a prisoner in the forge. The fire dragons guard her.”', 'feu.go': 'TO THE FIRE',
+    'roi.t': 'GRANNY ROSE IS FREE!', 'roi.1': '“Thank you, my dear! The whole village is counting on you.”', 'roi.2': '“Only the Dragon King is left. He’s waiting in his throne room. Be brave!”', 'roi.go': 'TO BATTLE!',
     'victory': 'VICTORY!', 'goDoor': 'Head up to the door!', 'pause': 'PAUSE', 'resume': 'RESUME', 'loading': 'Loading…',
   },
 };
@@ -356,7 +364,26 @@ class Game {
   get world() { return WORLDS[this.level.world]; }
 
   // ---- actions (boutons)
-  startNew() { this.newRun(); this.startLevel(0); }
+  startNew() { if (this.store) this.store.set(null); this.newRun(); this.startLevel(0); }
+  // ---- la partie en cours (ADR-004) : gardée au début de chaque salle et quand une salle est gagnée.
+  // Une partie arrêtée (temps de jeu écoulé, jeu fermé) reprend là. Perdre l'efface : on repart de la salle 1.
+  saveRun(level) {
+    if (!this.store || this.headless || level <= 0 || level >= LEVELS.length) return;
+    const p = this.player;
+    this.store.set({ v: 1, mode: this.mode, level, ups: Object.assign({}, this.ups), hp: p.hp, gems: this.gems, runTime: Math.floor(this.runTime), deaths: this.deaths });
+  }
+  savedRun() {
+    let s = null; try { s = this.store && this.store.get(); } catch (e) {}
+    return s && s.v === 1 && DIFFICULTES[s.mode] && s.level > 0 && s.level < LEVELS.length ? s : null;
+  }
+  resumeRun(s = this.savedRun()) {
+    if (!s) return this.startNew();
+    this.mode = s.mode; this.newRun();
+    for (const u of UPS) for (let k = 0; k < Math.min(+(s.ups || {})[u.id] || 0, u.max); k++) this.applyUp(u.id, true);
+    const p = this.player; p.hp = clamp(Math.round(+s.hp) || 1, 1, p.maxHp); p.shield = p.shieldMax;
+    this.gems = +s.gems || 0; this.runTime = +s.runTime || 0; this.deaths = +s.deaths || 0;
+    this.startLevel(s.level);
+  }
   applyUp(id, silent) {
     const u = UPS.find(u => u.id === id); if (!u) return;
     this.ups[id] = (this.ups[id] || 0) + 1; u.apply(this.player);
@@ -368,6 +395,7 @@ class Game {
     this.cards.picked = i; this.cards.pt = 0;
     this.applyUp(c.id);
     const p = this.player; p.hp = Math.min(p.maxHp, p.hp + 1); p.shield = p.shieldMax;
+    this.saveRun(this.levelIdx + 1);
     this.ring(p.x, p.y, 70, '#ffe36b'); this.burst(p.x, p.y - 20, 24, ['#fff3a0', '#ffd23a', '#ffffff'], 260);
   }
 
@@ -384,6 +412,7 @@ class Game {
     }
     this.state = 'intro'; this.stateT = 0;
     this.banner = { t: 0, idx: i, name: L.name, sub: L.sub, king: !!L.king };
+    this.saveRun(i);
   }
 
   // ---- utilitaires de tir
@@ -495,7 +524,7 @@ class Game {
   update(dtReal, input) {
     dtReal = Math.min(dtReal, 1 / 20);
     this.t += dtReal;
-    if (this.paused) return;
+    if (this.paused || this.hold) return; // hold : un écran d'histoire est ouvert par-dessus (ADR-006)
     if (this.freeze > 0) { this.freeze -= dtReal; return; }
     let dt = dtReal;
     if (this.slowT > 0) { this.slowT -= dtReal; dt *= .35; }
@@ -531,6 +560,7 @@ class Game {
           const p = this.player; p.hp = Math.min(p.maxHp, p.hp + 1); p.shield = p.shieldMax;
           this.sfx('heal'); this.text(p.x, p.y - 70, '+1 ❤', '#ff8fa8', 24); this.burst(p.x, p.y - 20, 16, ['#ff6b8a', '#ffd0dc', '#ffffff'], 200);
           this.state = 'open'; this.stateT = 0; this.sfx('door'); this.shake(5);
+          this.saveRun(this.levelIdx + 1);
         }
       }
     }

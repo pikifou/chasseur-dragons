@@ -1,6 +1,8 @@
 import base64, json, os, sys
 root = os.path.dirname(os.path.abspath(__file__))
-names = ['histoire_debut','histoire_fin','hero','hero_idle_dirs','hero_aim_dirs','hero_walk_dirs','effets','dragon_vert','dragon_rouge','dragon_glace','dragon_orage','dragon_roi','sol_pierre','sol_glace','sol_lave','sol_roi'] + ['fx_'+n for n in ['fire','green','shard','storm','gold','snow']]
+names = ['histoire_debut','histoire_fin','hero','hero_idle_dirs','hero_aim_dirs','hero_walk_dirs','effets','dragon_vert','dragon_rouge','dragon_glace','dragon_orage','dragon_roi','sol_pierre','sol_glace','sol_lave','sol_roi'] + ['fx_'+n for n in ['fire','green','shard','storm','gold','snow']] + ['fete_banniere','fete_banniere_roi','fete_heros','ui_icones','ui_pouvoirs','ui_carte','ui_panneau','ui_barre','ui_ko']
+# les écrans d'histoire des changements de lieu (ADR-006) : pris s'ils sont là, sinon le jeu montre l'image de l'intro
+names += [n for n in ['histoire_glace', 'histoire_feu', 'histoire_roi'] if os.path.exists(os.path.join(root, 'assets', n + '.webp'))]
 dev = '--dev' in sys.argv
 pwa_out = sys.argv[sys.argv.index('--pwa')+1] if '--pwa' in sys.argv else None
 assets = {}

@@ -108,7 +108,7 @@ const Snd = {
 // ------------------------------------------------------------------ sauvegarde
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('dragon-save') || 'null'); } catch (e) { return null; } },
-  set(v) { try { if (v) localStorage.setItem('dragon-save', JSON.stringify(v)); else localStorage.removeItem('dragon-save'); } catch (e) {} },
+  set(v) { try { if (v) localStorage.setItem('dragon-save', JSON.stringify(v)); else localStorage.removeItem('dragon-save'); } catch (e) {} ludiSauver(); },
 };
 
 // Les modes gagnés (facile, moyen, difficile) : « FINI » dès qu'un mode est gagné, « COMPLET n/3 » pour les trois.
@@ -126,12 +126,27 @@ try { const d = LUDI && LUDI.data(); ludiSalleMax = d && d.progress.dragon ? +d.
 // appelé à chaque image : suit les changements d'état du jeu
 function victoireDite() {
   const n = ['facile', 'moyen', 'difficile'].filter(m => VICT[m]).length;
-  if (LUDI && n) { LUDI.fini(); LUDI.complet(n / 3); LUDI.save({ v: 1, victoires: VICT }); }
+  if (LUDI && n) { LUDI.fini(); LUDI.complet(n / 3); }
+  ludiSauver();
+}
+// Ce que Ludiworld garde avec l'enfant : les modes gagnés et la partie en cours (ADR-004), pour la reprendre sur un autre appareil.
+function ludiSauver() {
+  if (!LUDI) return;
+  // toujours la dernière : une partie perdue ou finie part aussi (partie: null), sinon un autre appareil reprendrait une partie close
+  LUDI.save({ v: 2, victoires: VICT, partie: store.get() || null });
 }
 if (LUDI) {
   // Les victoires suivent l'enfant dans son compte : on réunit celles de cet appareil et celles d'ailleurs.
-  LUDI.onRestore(d => { if (!d || !d.victoires) return; for (const m of ['facile', 'moyen', 'difficile']) if (d.victoires[m]) VICT[m] = true; victoiresRanger(); victoireDite(); });
+  LUDI.onRestore(d => {
+    if (!d) return;
+    if (d.victoires) { for (const m of ['facile', 'moyen', 'difficile']) if (d.victoires[m]) VICT[m] = true; victoiresRanger(); }
+    // la partie en cours venue d'un autre appareil (plus récente que celle-ci) : seulement à l'écran titre, jamais en pleine salle
+    if ('partie' in d && game.state === 'title') { try { if (d.partie) localStorage.setItem('dragon-save', JSON.stringify(d.partie)); else localStorage.removeItem('dragon-save'); } catch (e) {} }
+    victoireDite();
+  });
   if (['facile', 'moyen', 'difficile'].some(m => VICT[m])) victoireDite();
+  // Ludiworld prévient que le temps de jeu touche à sa fin (ADR-007) : à 0, plus de « Rejouer » après cette partie.
+  LUDI.onWrapUp(m => { DR.finTemps = !(m > 0); });
 }
 function ludiSuivi() {
   // une victoire est retenue même hors Ludiworld : l'écran du titre la montre
@@ -161,6 +176,27 @@ function ludiSuivi() {
 }
 if (LUDI) LUDI.onPause(() => { if (!['title', 'dead', 'end'].includes(game.state)) game.paused = true; });
 
+// ------------------------------------------------------------------ la voix (ADR-005)
+// L'enfant appuie sur un texte et la voix de l'appareil le lit. Rien n'est lu de soi-même.
+// Seulement les voix installées sur l'appareil : le texte ne part jamais vers un service en ligne.
+const Voix = (() => {
+  const synth = window.speechSynthesis; let voix = [];
+  const chercher = () => { try { voix = synth ? synth.getVoices().filter(v => v.localService) : []; } catch (e) { voix = []; } };
+  chercher();
+  try { if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', chercher); } catch (e) {}
+  return {
+    dire(texte) {
+      if (!synth || !texte) return;
+      const v = voix.find(v => v.lang.toLowerCase().startsWith(I18N.lang)); if (!v) return;
+      // les titres sont en capitales : en minuscules, la voix ne les épelle pas
+      const t = texte.split(' ').map(m => m.length > 1 && m === m.toUpperCase() && m !== m.toLowerCase() ? m.toLowerCase() : m).join(' ');
+      try { synth.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = .9; synth.speak(u); } catch (e) {}
+    },
+    taire() { try { if (synth) synth.cancel(); } catch (e) {} },
+  };
+})();
+window.__voix = Voix;
+
 // ------------------------------------------------------------------ canvas & boucle
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 let scale = 1, offX = 0, offY = 0, offB = 0, dpr = 1;
@@ -177,6 +213,7 @@ function resize() {
 window.addEventListener('resize', resize); resize();
 
 const game = new Game({ sfx: n => Snd.play(n), store });
+DR.savedRun = () => game.savedRun();
 window.__game = game; window.__snd = Snd;
 try { const v = JSON.parse(localStorage.getItem('dragon-volume') || 'null'); if (v) { Snd.vol.music = +v.music; Snd.vol.sfx = +v.sfx; } } catch (e) {}
 DR.vol = Snd.vol;
@@ -223,12 +260,22 @@ const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduc
 const CINE = {
   intro: { video: (window.CINE || {}).intro, image: ASSETS.histoire_debut, titre: null, l1: 'story1', l2: 'story2', go: 'storyGo' },
   fin: { video: (window.CINE || {}).fin, image: ASSETS.histoire_fin, titre: 'endTitle', l1: 'end1', l2: 'end2', go: 'endGo' },
+  // quand le héros change de lieu, quelqu'un qu'il vient de libérer le remercie et l'envoie plus loin
+  glace: { image: ASSETS.histoire_glace || ASSETS.histoire_debut, titre: 'glace.t', l1: 'glace.1', l2: 'glace.2', go: 'glace.go' },
+  feu: { image: ASSETS.histoire_feu || ASSETS.histoire_debut, titre: 'feu.t', l1: 'feu.1', l2: 'feu.2', go: 'feu.go' },
+  roi: { image: ASSETS.histoire_roi || ASSETS.histoire_debut, titre: 'roi.t', l1: 'roi.1', l2: 'roi.2', go: 'roi.go' },
 };
+// après la salle 3 (les Jumeaux), la 6 (Blizzard) et la 9 (les Gardiens), on change de lieu
+const LIEUX = { 2: 'glace', 5: 'feu', 8: 'roi' };
+let lieuVu = null;
+{ const box = document.getElementById('cine');
+  box.querySelectorAll('h2, .l1, .l2').forEach(el => el.addEventListener('click', () => Voix.dire(el.textContent))); }
 let cineFin = null;
 function cinematique(nom, ensuite) {
   const c = CINE[nom], box = document.getElementById('cine'), vid = box.querySelector('video'), img = box.querySelector('img');
   const h2 = box.querySelector('h2');
   h2.textContent = c.titre ? tr(c.titre) : ''; h2.hidden = !c.titre;
+  h2.classList.toggle('long', h2.textContent.length > 8); // « FIN » en grand, les titres plus longs plus petits
   box.querySelector('.l1').textContent = tr(c.l1); box.querySelector('.l2').textContent = tr(c.l2);
   box.querySelector('.go').textContent = tr(c.go); box.querySelector('.passer').textContent = tr('skip');
   img.src = c.image; box.classList.remove('texte'); box.hidden = false;
@@ -236,7 +283,7 @@ function cinematique(nom, ensuite) {
   vid.onended = texte; vid.onerror = texte;
   if (c.video && !REDUCED_MOTION) { vid.hidden = false; vid.src = c.video; const p = vid.play(); if (p && p.catch) p.catch(texte); }
   else { vid.hidden = true; vid.removeAttribute('src'); texte(); }
-  box.querySelector('.go').onclick = () => { vid.pause(); vid.removeAttribute('src'); box.hidden = true; if (ensuite) ensuite(); };
+  box.querySelector('.go').onclick = () => { Voix.taire(); vid.pause(); vid.removeAttribute('src'); box.hidden = true; if (ensuite) ensuite(); };
   box.querySelector('.passer').onclick = texte;
 }
 // la fin se joue une fois par victoire, quand l'écran de victoire apparaît
@@ -244,6 +291,10 @@ function cinematique(nom, ensuite) {
 window.__dragons = { get game() { return game; }, act: a => act(a) };
 function suiviHistoire() {
   if (game.state === 'end' && cineFin !== game.runTime) { cineFin = game.runTime; cinematique('fin'); }
+  // le héros passe la porte vers un nouveau lieu : le jeu attend sous l'écran d'histoire
+  if (game.state === 'transition' && game.trans && LIEUX[game.trans.from] && lieuVu !== game.trans) {
+    lieuVu = game.trans; game.hold = true; cinematique(LIEUX[game.trans.from], () => { game.hold = false; });
+  }
 }
 
 function act(a) {
@@ -253,38 +304,53 @@ function act(a) {
   if (a === 'resume') { game.paused = false; return; }
   if (a === 'menu') { game.paused = false; game.state = 'title'; try { history.back(); } catch (e) {} return; }
   if (a === 'install') { install(); return; }
+  if (a === 'continue') {
+    // reprendre la partie arrêtée ; si elle s'était arrêtée juste avant un nouveau lieu, son écran d'histoire d'abord
+    const s = game.savedRun(); DR.tutoMoved = true; ludiPartieEntiere = false; enterGame();
+    const lieu = s && LIEUX[s.level - 1];
+    if (lieu) cinematique(lieu, () => game.resumeRun(s)); else game.resumeRun(s);
+    return;
+  }
+  if (a.startsWith('ecoute')) { const u = game.cards && game.cards.list[+a.slice(6)]; if (u) Voix.dire(tr('up.' + u.id) + '. ' + tr('up.' + u.id + '.d')); return; }
   if (a === 'new') {
     DR.tutoMoved = false; ludiPartieEntiere = true;
     if (game.state === 'title') { enterGame(); cinematique('intro', () => game.startNew()); return; }
     game.startNew(); return;
   }
   if (a.startsWith('lang:')) { I18N.lang = a.slice(5); try { localStorage.setItem('dragon-lang', I18N.lang); } catch (e) {} applyLang(); Snd.play('cards'); return; }
-  if (a.startsWith('mode:')) { game.mode = a.slice(5); try { localStorage.setItem('dragon-difficulte', game.mode); } catch (e) {} Snd.play('cards'); return; }
+  if (a.startsWith('mode:')) { game.mode = a.slice(5); try { localStorage.setItem('dragon-difficulte', game.mode); } catch (e) {} Snd.play('cards'); Voix.dire(tr('mode.' + game.mode) + '. ' + tr('mode.' + game.mode + '.d')); return; }
   if (a.startsWith('card')) { game.chooseUpgrade(+a.slice(4)); return; }
 }
+let tape = null;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); Snd.init();
   const p = toLogic(e);
+  tape = null;
   for (const b of DR.buttons) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) {
     if (b.kind) { drag = { b, id: e.pointerId }; slide(b, p.x); try { cv.setPointerCapture(e.pointerId); } catch (er) {} return; }
     act(b.action); return;
   }
   if (game.paused || DR.soundPanel) return;
+  for (const z of DR.ecoute || []) if (p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h) { tape = { id: e.pointerId, x: p.x, y: p.y, at: performance.now(), texte: z.texte }; break; }
   if (!joy.active) { joy.active = true; joy.id = e.pointerId; joy.bx = p.x; joy.by = p.y; joy.dx = joy.dy = 0; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
 });
 cv.addEventListener('pointermove', e => {
+  if (tape && e.pointerId === tape.id) { const q = toLogic(e); if (Math.hypot(q.x - tape.x, q.y - tape.y) > 14) tape = null; }
   if (drag && e.pointerId === drag.id) { slide(drag.b, toLogic(e).x); return; }
   if (!joy.active || e.pointerId !== joy.id) return;
   const p = toLogic(e); let dx = (p.x - joy.bx) / 58, dy = (p.y - joy.by) / 58; const m = Math.hypot(dx, dy);
   if (m > 1) { joy.bx += (p.x - joy.bx) * (1 - 1 / m); joy.by += (p.y - joy.by) * (1 - 1 / m); dx /= m; dy /= m; }
   joy.dx = dx; joy.dy = dy;
 });
-const end = e => { if (drag && e.pointerId === drag.id) { if (drag.b.kind === 'sfx') Snd.play('gem'); drag = null; } if (e.pointerId === joy.id) { joy.active = false; joy.dx = joy.dy = 0; joy.id = null; } };
+const end = e => {
+  if (tape && e.pointerId === tape.id && e.type === 'pointerup' && performance.now() - tape.at < 600) Voix.dire(tape.texte);
+  if (tape && e.pointerId === tape.id) tape = null;
+  if (drag && e.pointerId === drag.id) { if (drag.b.kind === 'sfx') Snd.play('gem'); drag = null; } if (e.pointerId === joy.id) { joy.active = false; joy.dx = joy.dy = 0; joy.id = null; } };
 cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 window.addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true; Snd.init();
   if (e.key === 'Enter' || e.key === ' ') {
-    if (game.state === 'title') act('new');
+    if (game.state === 'title') act(game.savedRun() ? 'continue' : 'new');
     else if (game.state === 'dead' && game.stateT > 1.2) act('new');
     else if (game.state === 'end' && game.stateT > 1.2) act('new');
   }
@@ -323,6 +389,11 @@ function frame(now) {
   ctx.restore();
   requestAnimationFrame(frame);
 }
-const start = () => DR.load(window.ASSETS, () => { document.getElementById('load').style.display = 'none'; requestAnimationFrame(t => { last = t; frame(t); }); });
+const start = () => DR.load(window.ASSETS, () => {
+  document.getElementById('load').style.display = 'none'; requestAnimationFrame(t => { last = t; frame(t); });
+  // lien direct pour essayer un écran d'histoire : ?histoire=glace, feu ou roi (on revient ensuite à l'écran titre, rien n'est gardé)
+  let h = null; try { h = new URLSearchParams(location.search).get('histoire'); } catch (e) {}
+  if (h && Object.values(LIEUX).includes(h)) cinematique(h);
+});
 if (document.fonts && document.fonts.load) Promise.race([document.fonts.load('40px "Luckiest Guy"'), new Promise(r => setTimeout(r, 2500))]).then(start, start); else start();
 })();
