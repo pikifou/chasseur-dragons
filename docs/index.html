@@ -2617,6 +2617,20 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && ['fight', 'intro', 'walk'].includes(game.state)) game.paused = true; });
+// L'appli quittée (ou l'écran éteint) : tout se tait, sinon la musique continue derrière (Android) ; au retour, elle reprend.
+let cineCoupee = false;
+document.addEventListener('visibilitychange', () => {
+  const vid = document.querySelector('#cine video'), cineOuverte = vid && !document.getElementById('cine').hidden;
+  if (document.hidden) {
+    if (Snd.ctx && Snd.ctx.state === 'running') Snd.ctx.suspend().catch(() => {});
+    Voix.taire();
+    cineCoupee = !!(cineOuverte && !vid.paused); if (cineCoupee) vid.pause();
+  } else {
+    if (Snd.ctx && Snd.ctx.state === 'suspended') Snd.ctx.resume().catch(() => {});
+    if (cineCoupee && cineOuverte) { const p = vid.play(); if (p && p.catch) p.catch(() => {}); }
+    cineCoupee = false;
+  }
+});
 function input() {
   let x = 0, y = 0;
   if (keys.arrowleft || keys.a || keys.q) x -= 1; if (keys.arrowright || keys.d) x += 1;

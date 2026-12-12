@@ -200,6 +200,42 @@ function envoyer(m) { document.getElementById('j').contentWindow.postMessage(m, 
         verifie('ludi:son tout allumé : tout revient', e['on'] == {'musique': True, 'bruitages': True, 'voix': True} and e['musique'] > .1, e)
         verifie('aucune erreur dans la page', not errs, errs)
         ctx.close()
+
+        print('6. L\'appli quittée : tout se tait ; au retour, la musique reprend')
+        # le navigateur de test reste toujours « visible » : on simule la page cachée (document.hidden) et son événement
+        CACHER = """h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true });
+          Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true });
+          document.dispatchEvent(new Event('visibilitychange')); }"""
+        ctx, page, errs = nouveau(b)
+        page.goto(JEU); attendre(page, '() => window.__snd && window.__game && !document.getElementById("load").offsetParent')
+        toucher_vide(page)
+        attendre(page, '() => __snd.ctx && __snd.ctx.state === "running" && __snd.track === "pierre"')
+        tais = page.evaluate('() => window.__tais')
+        page.evaluate(CACHER, True)
+        try: attendre(page, '() => __snd.ctx.state === "suspended"', 3000)
+        except Exception: pass
+        verifie('écran titre, appli quittée : le son est arrêté', page.evaluate('() => __snd.ctx.state') == 'suspended', page.evaluate(ETAT))
+        verifie('… et la voix se tait', page.evaluate('() => window.__tais') > tais)
+        page.evaluate(CACHER, False)
+        try: attendre(page, '() => __snd.ctx.state === "running"', 3000)
+        except Exception: pass
+        e = page.evaluate(ETAT)
+        verifie('au retour : la musique reprend', e['ctx'] == 'running' and e['joue'] and e['musique'] > .1, e)
+        page.evaluate('() => __dragons.act("new")'); page.wait_for_timeout(300)
+        page.evaluate('() => document.querySelector("#cine .go").click()')
+        attendre(page, '() => __game.state !== "title"')
+        page.evaluate('() => __game.startLevel(3)')
+        attendre(page, '() => __snd.track === "glace" && !!__snd.cur', 5000)
+        page.evaluate(CACHER, True)
+        try: attendre(page, '() => __snd.ctx.state === "suspended"', 3000)
+        except Exception: pass
+        verifie('en pleine partie, appli quittée : le son est arrêté et le jeu en pause', page.evaluate('() => __snd.ctx.state') == 'suspended' and page.evaluate('() => __game.paused'), page.evaluate(ETAT))
+        page.evaluate(CACHER, False)
+        try: attendre(page, '() => __snd.ctx.state === "running"', 3000)
+        except Exception: pass
+        verifie('au retour : la musique de la glace reprend', page.evaluate(ETAT)['ctx'] == 'running' and page.evaluate('() => __snd.track') == 'glace')
+        verifie('aucune erreur dans la page', not errs, errs)
+        ctx.close()
         b.close()
     srv.shutdown()
     print('\n%d vérifications, %d ratées' % (ok_total + ko_total, ko_total))
